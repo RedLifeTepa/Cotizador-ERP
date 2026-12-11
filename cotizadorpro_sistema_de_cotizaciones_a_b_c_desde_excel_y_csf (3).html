@@ -1,0 +1,3282 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CotizadorPro — Sistema de Cotizaciones A/B/C desde Excel y CSF</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- Modal: Registrar Entrada de Inventario -->
+  <div id="modal-entrada" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card bg-surface-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-white/15">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Registrar Entrada de Stock
+        </h3>
+        <button id="btn-close-entrada" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-zinc-400 mb-1">Producto (SKU) *</label>
+          <select id="ent-sku" class="input-dark w-full rounded-lg px-3 py-2 text-xs"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-zinc-400 mb-1">Tipo de Proveedor *</label>
+            <select id="ent-provider-type" class="input-dark w-full rounded-lg px-3 py-2 text-xs">
+              <option value="Fabricante Directo">Fabricante Directo</option>
+              <option value="Distribuidor Mayorista">Distribuidor Mayorista</option>
+              <option value="Maquila / Taller">Maquila / Taller</option>
+              <option value="Importador">Importador</option>
+              <option value="Devolución de Cliente">Devolución de Cliente</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-zinc-400 mb-1">Nombre del Proveedor *</label>
+            <input id="ent-provider-name" type="text" placeholder="Ej. Textiles del Bajío" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-zinc-400 mb-1">Cantidad a Ingresar *</label>
+            <input id="ent-qty" type="number" min="1" value="10" class="input-dark w-full rounded-lg px-3 py-2 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-zinc-400 mb-1">Monto Total (MXN) *</label>
+            <input id="ent-amount" type="number" min="0" step="0.01" placeholder="0.00" class="input-dark w-full rounded-lg px-3 py-2 text-xs font-mono" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Folio Factura / Notas</label>
+          <input id="ent-notes" type="text" placeholder="Ej. Factura F-1042, lote nuevo" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+        <button id="btn-submit-entrada" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition">Guardar Entrada</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Registrar Salida de Bodega -->
+  <div id="modal-salida" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card bg-surface-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-white/15">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Registrar Salida de Bodega
+        </h3>
+        <button id="btn-close-salida" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-zinc-400 mb-1">Producto (SKU) *</label>
+          <select id="sal-sku" class="input-dark w-full rounded-lg px-3 py-2 text-xs"></select>
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Empleado Responsable en Bodega *</label>
+          <input id="sal-employee" type="text" placeholder="Nombre completo del empleado" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-zinc-400 mb-1">Cantidad de Salida *</label>
+            <input id="sal-qty" type="number" min="1" value="1" class="input-dark w-full rounded-lg px-3 py-2 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-zinc-400 mb-1">Motivo de Salida</label>
+            <select id="sal-reason" class="input-dark w-full rounded-lg px-3 py-2 text-xs">
+              <option value="Entrega en Bodega">Entrega en Bodega</option>
+              <option value="Traspaso a Sucursal">Traspaso a Sucursal</option>
+              <option value="Muestra / Exhibición">Muestra / Exhibición</option>
+              <option value="Merma / Producto Dañado">Merma / Producto Dañado</option>
+              <option value="Ajuste de Inventario">Ajuste de Inventario</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Observaciones</label>
+          <input id="sal-notes" type="text" placeholder="Ej. Entregado para pedido mostrador" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+        <button id="btn-submit-salida" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-white transition">Registrar Salida</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Nuevo / Editar Cliente -->
+  <div id="modal-client" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card bg-surface-900 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-white/15">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Guardar Cliente en Directorio</h3>
+        <button id="btn-close-client-modal" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-zinc-400 mb-1">RFC *</label>
+          <input id="mc-rfc" type="text" class="input-dark w-full rounded-lg px-3 py-2 text-xs uppercase" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Código Postal</label>
+          <input id="mc-cp" type="text" maxlength="5" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-zinc-400 mb-1">Razón Social / Nombre *</label>
+          <input id="mc-name" type="text" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-zinc-400 mb-1">Correo Electrónico *</label>
+          <input id="mc-email" type="email" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Régimen Fiscal</label>
+          <input id="mc-regime" type="text" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Uso de CFDI</label>
+          <select id="mc-cfdi" class="input-dark w-full rounded-lg px-3 py-2 text-xs">
+            <option value="G03 - Gastos en general">G03 - Gastos en general</option>
+            <option value="G01 - Adquisición de mercancías">G01 - Adquisición de mercancías</option>
+            <option value="P01 - Por definir">P01 - Por definir</option>
+            <option value="S01 - Sin efectos fiscales">S01 - Sin efectos fiscales</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-zinc-400 mb-1">Domicilio Fiscal</label>
+          <input id="mc-address" type="text" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+        <button id="btn-submit-client-modal" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">Guardar Cliente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Abrir Caja -->
+  <div id="modal-open-caja" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card bg-surface-900 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-white/15">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Abrir Caja</h3>
+        <button id="btn-close-open-caja" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-zinc-400 mb-1">Cajero / Responsable *</label>
+          <input id="caja-open-cashier" type="text" placeholder="Nombre del cajero" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Fondo Inicial en Efectivo (MXN) *</label>
+          <input id="caja-open-fund" type="number" min="0" step="1" value="500" class="input-dark w-full rounded-lg px-3 py-2 text-xs font-mono" />
+        </div>
+      </div>
+      <div class="flex justify-end pt-2 border-t border-white/10">
+        <button id="btn-confirm-open-caja" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition">Iniciar Turno</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Cerrar Caja (Corte) -->
+  <div id="modal-close-caja" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card bg-surface-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-white/15">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Cierre de Caja Diario</h3>
+        <button id="btn-cancel-close-caja" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="bg-surface-950 rounded-xl p-3 space-y-1.5 text-xs border border-white/10">
+        <div class="flex justify-between text-zinc-400"><span>Fondo Inicial:</span><span id="corte-fondo" class="font-mono text-white">$0.00</span></div>
+        <div class="flex justify-between text-zinc-400"><span>Ventas en Efectivo:</span><span id="corte-cash-sales" class="font-mono text-emerald-400">$0.00</span></div>
+        <div class="flex justify-between text-zinc-400"><span>Ventas Tarjeta / Transf.:</span><span id="corte-other-sales" class="font-mono text-indigo-300">$0.00</span></div>
+        <div class="flex justify-between font-bold text-white pt-1.5 border-t border-white/10"><span>Efectivo Esperado en Caja:</span><span id="corte-expected" class="font-mono text-amber-300">$0.00</span></div>
+      </div>
+      <div class="text-xs space-y-2">
+        <label class="block text-zinc-400">Efectivo Físico Contado (MXN) *</label>
+        <input id="corte-counted" type="number" min="0" step="0.5" class="input-dark w-full rounded-lg px-3 py-2 text-xs font-mono" />
+      </div>
+      <div class="flex justify-end pt-2 border-t border-white/10">
+        <button id="btn-confirm-close-caja" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition">Confirmar Cierre de Caja</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ticket Térmico (Imprimir / PDF) -->
+  <div id="modal-ticket" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass-card bg-surface-900 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-white/15">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white">Ticket de Venta</h3>
+        <button id="btn-close-ticket" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="ticket-print-area" class="bg-white text-zinc-900 rounded-xl p-4 font-mono text-[11px] leading-snug max-h-[60vh] overflow-y-auto shadow-inner"></div>
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+        <button id="btn-ticket-pdf" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="file-down" class="w-4 h-4"></i> Descargar PDF
+        </button>
+        <button id="btn-ticket-print" class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-white/10 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="printer" class="w-4 h-4"></i> Imprimir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#111115',
+              850: '#18181d',
+              800: '#1f1f27',
+              700: '#2b2b36'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden !important; }
+      #ticket-print-area, #ticket-print-area * { visibility: visible !important; }
+      #ticket-print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 80mm !important;
+        margin: 0 !important;
+        padding: 4mm !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+      }
+    }
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: #09090b; color: #f4f4f5; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #111115; }
+    ::-webkit-scrollbar-thumb { background: #2b2b36; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f4e; }
+    .glass-card { background: rgba(24, 24, 29, 0.85); border: 1px solid rgba(255,255,255,0.08); }
+    .input-dark {
+      background-color: #111115;
+      border: 1px solid #2b2b36;
+      color: #f4f4f5;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-dark:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-surface-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">CotizadorPro A / B / C</h1>
+          <p class="text-[11px] text-zinc-400 truncate hidden xl:block">Cotizador + POS + Inventarios + Admin</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto">
+        <button data-tab="cotizar" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap bg-indigo-600 text-white">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span>Cotizar</span>
+          <span id="badge-cart-count" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-white/20 font-semibold">0</span>
+        </button>
+        <button data-tab="pos" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap text-zinc-400 hover:text-white hover:bg-white/5">
+          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+          <span>POS</span>
+          <span id="badge-pos-status" class="w-2 h-2 rounded-full bg-rose-500" title="Estado de Caja"></span>
+        </button>
+        <button data-tab="admin" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap text-zinc-400 hover:text-white hover:bg-white/5">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>Admin</span>
+        </button>
+        <button data-tab="clientes" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap text-zinc-400 hover:text-white hover:bg-white/5">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Clientes</span>
+          <span id="badge-clients-count" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-zinc-800 text-zinc-300 font-semibold">0</span>
+        </button>
+        <button data-tab="inventarios" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap text-zinc-400 hover:text-white hover:bg-white/5">
+          <i data-lucide="boxes" class="w-4 h-4"></i>
+          <span>Inventarios</span>
+          <span id="badge-inv-alert" class="hidden ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500/25 text-rose-300 font-semibold">0</span>
+        </button>
+        <button data-tab="empresa" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap text-zinc-400 hover:text-white hover:bg-white/5">
+          <i data-lucide="building-2" class="w-4 h-4"></i>
+          <span>Mi Empresa</span>
+        </button>
+        <button data-tab="bandeja" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap text-zinc-400 hover:text-white hover:bg-white/5">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Bandeja</span>
+          <span id="badge-outbox-count" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-zinc-800 text-zinc-300 font-semibold">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- TAB 1: COTIZAR -->
+    <section id="tab-cotizar" class="tab-panel space-y-6">
+
+      <!-- Top Row: Excel Upload + CSF Upload -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Excel Price List Card -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-emerald-400">
+                <i data-lucide="table" class="w-3.5 h-3.5"></i> 1. Lista de Precios (Excel)
+              </span>
+              <h2 class="text-base font-semibold text-white mt-1">Catálogo de Productos</h2>
+              <p id="excel-status-text" class="text-xs text-zinc-400 mt-0.5">Cargado: Catálogo Ropa (20 SKUs base)</p>
+            </div>
+            <button id="btn-download-template" class="text-xs px-2.5 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-zinc-300 flex items-center gap-1.5 shrink-0 transition" title="Descargar plantilla Excel con la estructura compatible">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Plantilla</span>
+            </button>
+          </div>
+
+          <label for="input-excel" class="group cursor-pointer border border-dashed border-zinc-700 hover:border-emerald-500/60 hover:bg-emerald-500/5 rounded-xl p-4 flex items-center gap-3 transition">
+            <div class="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+              <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-zinc-200">Subir archivo Excel (.xlsx / .xls / .csv)</p>
+              <p class="text-xs text-zinc-400 truncate">Detecta automáticamente SKU, Prenda, Categoría, Talla, Color y Precio s/IVA</p>
+            </div>
+            <input id="input-excel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          </label>
+
+          <div class="flex items-center justify-between text-xs text-zinc-400 pt-1 border-t border-white/5">
+            <span>Precios detectados como: <strong class="text-zinc-200">s/IVA (Base)</strong></span>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="toggle-iva" type="checkbox" checked class="rounded border-zinc-600 bg-surface-900 text-indigo-500 focus:ring-indigo-500" />
+              <span class="text-zinc-200 font-medium">Desglosar IVA 16%</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Client & CSF Parser Card -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-indigo-400">
+                <i data-lucide="file-badge" class="w-3.5 h-3.5"></i> 2. Cliente y Constancia Fiscal (SAT)
+              </span>
+              <h2 class="text-base font-semibold text-white mt-1">Datos del Cliente</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="select-saved-client" class="input-dark rounded-lg px-2.5 py-1.5 text-xs max-w-[200px]">
+                <option value="">-- Elegir cliente guardado --</option>
+              </select>
+              <button id="btn-save-client-now" class="text-xs px-2.5 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 transition flex items-center gap-1" title="Guardar cliente actual en directorio">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Guardar
+              </button>
+              <button id="btn-demo-client" class="text-xs px-2.5 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-zinc-300 transition">
+                Llenar ejemplo
+              </button>
+              <label for="input-csf" class="cursor-pointer text-xs px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium flex items-center gap-1.5 transition shadow-sm shadow-indigo-500/20">
+                <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                <span>Subir CSF (PDF)</span>
+                <input id="input-csf" type="file" accept=".pdf" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div id="csf-parse-banner" class="hidden text-xs px-3 py-2 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-200 flex items-center justify-between gap-2">
+            <span id="csf-parse-msg">Datos extraídos de la Constancia de Situación Fiscal.</span>
+            <button id="btn-clear-client" class="text-indigo-300 hover:text-white underline shrink-0">Limpiar</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] text-zinc-400 mb-1">RFC *</label>
+              <input id="client-rfc" type="text" placeholder="XAXX010101000" class="input-dark w-full rounded-lg px-3 py-1.5 text-xs uppercase" />
+            </div>
+            <div class="sm:col-span-8">
+              <label class="block text-[11px] text-zinc-400 mb-1">Razón Social / Nombre Completo *</label>
+              <input id="client-name" type="text" placeholder="Nombre o Razón Social del cliente" class="input-dark w-full rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div class="sm:col-span-5">
+              <label class="block text-[11px] text-zinc-400 mb-1">Correo Electrónico (para envío rápido) *</label>
+              <input id="client-email" type="email" placeholder="cliente@empresa.com" class="input-dark w-full rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] text-zinc-400 mb-1">Régimen Fiscal</label>
+              <input id="client-regime" type="text" placeholder="601 - General de Ley..." class="input-dark w-full rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] text-zinc-400 mb-1">Código Postal</label>
+              <input id="client-cp" type="text" placeholder="47600" maxlength="5" class="input-dark w-full rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div class="sm:col-span-8">
+              <label class="block text-[11px] text-zinc-400 mb-1">Domicilio Fiscal</label>
+              <input id="client-address" type="text" placeholder="Calle, Número, Colonia, Municipio, Estado" class="input-dark w-full rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] text-zinc-400 mb-1">Uso de CFDI</label>
+              <select id="client-cfdi" class="input-dark w-full rounded-lg px-3 py-1.5 text-xs">
+                <option value="G03 - Gastos en general">G03 - Gastos en general</option>
+                <option value="G01 - Adquisición de mercancías">G01 - Adquisición de mercancías</option>
+                <option value="P01 - Por definir">P01 - Por definir</option>
+                <option value="S01 - Sin efectos fiscales">S01 - Sin efectos fiscales</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle Row: Catalog Selector + Selected Items -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Catalog Browser -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                <i data-lucide="package-search" class="w-3.5 h-3.5"></i> 3. Seleccionar Productos / Servicios
+              </span>
+              <h2 class="text-base font-semibold text-white mt-0.5">Catálogo Disponible (<span id="catalog-count">20</span>)</h2>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="catalog-search" type="text" placeholder="Buscar SKU, prenda o color..." class="input-dark w-full rounded-lg pl-9 pr-3 py-1.5 text-xs" />
+            </div>
+          </div>
+
+          <div id="category-pills" class="flex flex-wrap gap-1.5"></div>
+
+          <div class="overflow-x-auto max-h-[420px] overflow-y-auto rounded-xl border border-white/10">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 bg-surface-900 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+                <tr>
+                  <th class="py-2.5 px-3">SKU / Prenda</th>
+                  <th class="py-2.5 px-2">Talla / Color</th>
+                  <th class="py-2.5 px-2 text-right">Stock</th>
+                  <th class="py-2.5 px-3 text-right">Precio Base</th>
+                  <th class="py-2.5 px-3 text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="catalog-tbody" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Selected Items Cart -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-amber-400">
+                  <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> 4. Partidas en Cotización
+                </span>
+                <h2 class="text-base font-semibold text-white mt-0.5">Productos Seleccionados</h2>
+              </div>
+              <button id="btn-clear-cart" class="text-xs text-zinc-400 hover:text-rose-400 transition flex items-center gap-1">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Vaciar
+              </button>
+            </div>
+
+            <div id="cart-empty" class="py-10 text-center border border-dashed border-zinc-800 rounded-xl">
+              <i data-lucide="package-plus" class="w-8 h-8 text-zinc-600 mx-auto mb-2"></i>
+              <p class="text-xs text-zinc-400">Agrega productos del catálogo para calcular las cotizaciones A, B y C.</p>
+            </div>
+
+            <div id="cart-list" class="hidden space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Folio Base</label>
+              <input id="quote-folio" type="text" value="COT-2026-001" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Vigencia (días)</label>
+              <input id="quote-validity" type="number" min="1" value="15" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Tiers A (+10%), B (Normal), C (+5%) -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-violet-400">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i> 5. Cotizaciones A, B y C + Envío Rápido
+            </span>
+            <h2 class="text-base font-semibold text-white mt-0.5">Generar PDFs y Enviar por Correo</h2>
+          </div>
+          <button id="btn-download-all" class="px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold flex items-center gap-2 transition shadow-lg">
+            <i data-lucide="files" class="w-4 h-4"></i>
+            <span>Descargar los 3 PDFs (A, B y C)</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Tier A (+10%) -->
+          <div class="glass-card rounded-2xl p-5 border-t-2 border-t-amber-500 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 text-xs font-semibold">Cotización A</span>
+                <span class="text-xs font-medium text-amber-400">+10% sobre base</span>
+              </div>
+              <div class="space-y-1 text-xs">
+                <div class="flex justify-between text-zinc-400"><span>Subtotal</span><span id="tier-A-sub" class="font-mono text-zinc-200">$0.00</span></div>
+                <div class="flex justify-between text-zinc-400"><span>IVA (16%)</span><span id="tier-A-iva" class="font-mono text-zinc-200">$0.00</span></div>
+                <div class="flex justify-between text-sm font-bold text-white pt-1.5 border-t border-white/10"><span>Total MXN</span><span id="tier-A-tot" class="font-mono text-amber-300">$0.00</span></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-pdf-tier="A" class="btn-gen-pdf px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-white/10 text-xs font-medium text-white flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="file-down" class="w-3.5 h-3.5"></i> PDF A
+              </button>
+              <button data-send-tier="A" class="btn-quick-send px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar A
+              </button>
+            </div>
+          </div>
+
+          <!-- Tier B (Normal 0%) -->
+          <div class="glass-card rounded-2xl p-5 border-t-2 border-t-emerald-500 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-semibold">Cotización B</span>
+                <span class="text-xs font-medium text-emerald-400">Precio Normal (Base)</span>
+              </div>
+              <div class="space-y-1 text-xs">
+                <div class="flex justify-between text-zinc-400"><span>Subtotal</span><span id="tier-B-sub" class="font-mono text-zinc-200">$0.00</span></div>
+                <div class="flex justify-between text-zinc-400"><span>IVA (16%)</span><span id="tier-B-iva" class="font-mono text-zinc-200">$0.00</span></div>
+                <div class="flex justify-between text-sm font-bold text-white pt-1.5 border-t border-white/10"><span>Total MXN</span><span id="tier-B-tot" class="font-mono text-emerald-300">$0.00</span></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-pdf-tier="B" class="btn-gen-pdf px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-white/10 text-xs font-medium text-white flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="file-down" class="w-3.5 h-3.5"></i> PDF B
+              </button>
+              <button data-send-tier="B" class="btn-quick-send px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar B
+              </button>
+            </div>
+          </div>
+
+          <!-- Tier C (+5%) -->
+          <div class="glass-card rounded-2xl p-5 border-t-2 border-t-indigo-500 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-md bg-indigo-500/15 text-indigo-300 text-xs font-semibold">Cotización C</span>
+                <span class="text-xs font-medium text-indigo-400">+5% sobre base</span>
+              </div>
+              <div class="space-y-1 text-xs">
+                <div class="flex justify-between text-zinc-400"><span>Subtotal</span><span id="tier-C-sub" class="font-mono text-zinc-200">$0.00</span></div>
+                <div class="flex justify-between text-zinc-400"><span>IVA (16%)</span><span id="tier-C-iva" class="font-mono text-zinc-200">$0.00</span></div>
+                <div class="flex justify-between text-sm font-bold text-white pt-1.5 border-t border-white/10"><span>Total MXN</span><span id="tier-C-tot" class="font-mono text-indigo-300">$0.00</span></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-pdf-tier="C" class="btn-gen-pdf px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-white/10 text-xs font-medium text-white flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="file-down" class="w-3.5 h-3.5"></i> PDF C
+              </button>
+              <button data-send-tier="C" class="btn-quick-send px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar C
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB INVENTARIOS -->
+    <section id="tab-inventarios" class="tab-panel hidden space-y-5">
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Total SKUs</p>
+          <p id="inv-kpi-skus" class="text-2xl font-bold text-white mt-1 font-mono">0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Unidades en Stock</p>
+          <p id="inv-kpi-units" class="text-2xl font-bold text-indigo-300 mt-1 font-mono">0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-2 border-l-rose-500">
+          <p class="text-[11px] text-rose-400 uppercase tracking-wider flex items-center gap-1"><i data-lucide="flag" class="w-3.5 h-3.5"></i> Alerta (&le; 10)</p>
+          <p id="inv-kpi-red" class="text-2xl font-bold text-rose-400 mt-1 font-mono">0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-2 border-l-amber-400">
+          <p class="text-[11px] text-amber-300 uppercase tracking-wider flex items-center gap-1"><i data-lucide="flag" class="w-3.5 h-3.5"></i> Precaución (11-15)</p>
+          <p id="inv-kpi-yellow" class="text-2xl font-bold text-amber-300 mt-1 font-mono">0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-2 border-l-emerald-500 col-span-2 lg:col-span-1">
+          <p class="text-[11px] text-emerald-400 uppercase tracking-wider flex items-center gap-1"><i data-lucide="flag" class="w-3.5 h-3.5"></i> Funcional (&gt; 15)</p>
+          <p id="inv-kpi-green" class="text-2xl font-bold text-emerald-400 mt-1 font-mono">0</p>
+        </div>
+      </div>
+
+      <!-- Inventory Controls & Table -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Control de Inventarios y Banderas de Stock</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">El stock se descuenta al cotizar y se devuelve automáticamente si marcas la cotización como No Efectiva / En el Limbo.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-open-entrada" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+              <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> Registrar Entrada
+            </button>
+            <button id="btn-open-salida" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> Registrar Salida (Bodega)
+            </button>
+            <button id="btn-export-inventory" class="px-3 py-1.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-zinc-200 border border-white/10 text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar Excel
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div id="inv-flag-filters" class="flex flex-wrap gap-1.5">
+            <button data-flag="all" class="inv-flag-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition">Todos</button>
+            <button data-flag="red" class="inv-flag-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-900 text-rose-300 border border-rose-500/30 hover:bg-rose-500/10 transition flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Alerta (&le; 10)</button>
+            <button data-flag="yellow" class="inv-flag-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-900 text-amber-300 border border-amber-500/30 hover:bg-amber-500/10 transition flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Precaución (11-15)</button>
+            <button data-flag="green" class="inv-flag-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-900 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/10 transition flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Funcional (&gt; 15)</button>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="inv-search" type="text" placeholder="Buscar SKU, prenda o categoría..." class="input-dark w-full rounded-lg pl-9 pr-3 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[500px] overflow-y-auto rounded-xl border border-white/10">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-surface-900 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+              <tr>
+                <th class="py-2.5 px-3">Bandera</th>
+                <th class="py-2.5 px-3">SKU / Producto</th>
+                <th class="py-2.5 px-3">Categoría</th>
+                <th class="py-2.5 px-2">Talla / Color</th>
+                <th class="py-2.5 px-3 text-right">Precio s/IVA</th>
+                <th class="py-2.5 px-3 text-center">Stock Disponible</th>
+                <th class="py-2.5 px-3 text-right">Valor Stock</th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody" class="divide-y divide-white/5"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Kardex: Entradas y Salidas de Almacén -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div>
+            <h3 class="text-base font-semibold text-white">Historial de Entradas y Salidas de Almacén</h3>
+            <p class="text-xs text-zinc-400">Registro detallado de compras a proveedores (entradas) y entregas/movimientos de bodega por empleado (salidas).</p>
+          </div>
+          <span id="kardex-count" class="text-xs text-zinc-400 font-mono">0 movimientos</span>
+        </div>
+
+        <div id="kardex-empty" class="py-8 text-center border border-dashed border-zinc-800 rounded-xl">
+          <p class="text-xs text-zinc-400">Aún no hay entradas o salidas registradas. Usa los botones superiores para registrar movimientos de almacén.</p>
+        </div>
+
+        <div id="kardex-wrap" class="hidden overflow-x-auto max-h-[320px] overflow-y-auto rounded-xl border border-white/10">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-surface-900 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+              <tr>
+                <th class="py-2.5 px-3">Fecha / Tipo</th>
+                <th class="py-2.5 px-3">SKU / Producto</th>
+                <th class="py-2.5 px-3 text-right">Cantidad</th>
+                <th class="py-2.5 px-3">Proveedor / Empleado Bodega</th>
+                <th class="py-2.5 px-3 text-right">Monto</th>
+                <th class="py-2.5 px-3">Detalle / Notas</th>
+              </tr>
+            </thead>
+            <tbody id="kardex-tbody" class="divide-y divide-white/5"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB CLIENTES -->
+    <section id="tab-clientes" class="tab-panel hidden space-y-5">
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Directorio de Clientes Guardados</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Todo cliente capturado manualmente o mediante Constancia de Situación Fiscal se guarda automáticamente aquí.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative w-56">
+              <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="clients-search" type="text" placeholder="Buscar RFC, razón o correo..." class="input-dark w-full rounded-lg pl-9 pr-3 py-1.5 text-xs" />
+            </div>
+            <button id="btn-new-client-modal" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1.5 transition">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Nuevo Cliente
+            </button>
+          </div>
+        </div>
+
+        <div id="clients-empty" class="py-12 text-center border border-dashed border-zinc-800 rounded-xl">
+          <i data-lucide="users" class="w-9 h-9 text-zinc-600 mx-auto mb-2"></i>
+          <p class="text-sm text-zinc-300 font-medium">No tienes clientes guardados aún</p>
+          <p class="text-xs text-zinc-500 mt-1">Sube una Constancia de Situación Fiscal en Cotizar o haz clic en "Nuevo Cliente".</p>
+        </div>
+
+        <div id="clients-table-wrap" class="hidden overflow-x-auto rounded-xl border border-white/10">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-surface-900 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+              <tr>
+                <th class="py-3 px-4">RFC / Razón Social</th>
+                <th class="py-3 px-4">Correo Electrónico</th>
+                <th class="py-3 px-4">Régimen / Uso CFDI</th>
+                <th class="py-3 px-4">C.P. / Domicilio</th>
+                <th class="py-3 px-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="clients-tbody" class="divide-y divide-white/5"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MI EMPRESA -->
+    <section id="tab-empresa" class="tab-panel hidden space-y-6">
+      <div class="glass-card rounded-2xl p-6 max-w-4xl mx-auto space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Identidad y Datos de tu Empresa</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Esta información y tu logotipo aparecerán en el encabezado de todos los PDFs A, B y C.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-export-backup" class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Respaldo JSON
+            </button>
+            <label for="input-import-backup" class="cursor-pointer px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restaurar JSON
+              <input id="input-import-backup" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="btn-save-company" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1.5 transition">
+              <i data-lucide="save" class="w-4 h-4"></i> Guardar Cambios
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+          <!-- Logo Uploader -->
+          <div class="md:col-span-4 space-y-3">
+            <label class="block text-xs font-medium text-zinc-300">Logotipo de la Empresa</label>
+            <div class="border border-dashed border-zinc-700 rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-3 bg-surface-950/60 min-h-[180px]">
+              <img id="company-logo-preview" src="" alt="Logo empresa" class="hidden max-h-28 max-w-full object-contain rounded-lg" />
+              <div id="company-logo-placeholder" class="text-zinc-500 flex flex-col items-center gap-2">
+                <i data-lucide="image-plus" class="w-8 h-8"></i>
+                <span class="text-xs">PNG o JPG recomendado</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="input-logo" class="cursor-pointer px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-medium text-white border border-white/10 transition">
+                  Subir Logo
+                  <input id="input-logo" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                </label>
+                <button id="btn-remove-logo" class="hidden px-2.5 py-1.5 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 transition">Quitar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Company Fields -->
+          <div class="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs text-zinc-400 mb-1">Nombre Comercial o Razón Social</label>
+              <input id="comp-name" type="text" placeholder="Ej. Textil y Moda Los Altos S.A. de C.V." class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">RFC de la Empresa</label>
+              <input id="comp-rfc" type="text" placeholder="TMA200101ABC" class="input-dark w-full rounded-lg px-3 py-2 text-xs uppercase" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Teléfono / WhatsApp</label>
+              <input id="comp-phone" type="text" placeholder="378 123 4567" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Correo Remitente</label>
+              <input id="comp-email" type="email" placeholder="ventas@tuempresa.com" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Sitio Web</label>
+              <input id="comp-web" type="text" placeholder="www.tuempresa.com" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs text-zinc-400 mb-1">Dirección de la Empresa</label>
+              <input id="comp-address" type="text" placeholder="Av. Hidalgo #120, Col. Centro, Tepatitlán de Morelos, Jal." class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs text-zinc-400 mb-1">Condiciones Comerciales (pie del PDF)</label>
+              <textarea id="comp-terms" rows="3" class="input-dark w-full rounded-lg px-3 py-2 text-xs"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BANDEJA DE SALIDA -->
+    <section id="tab-bandeja" class="tab-panel hidden space-y-5">
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Bandeja de Salida y Seguimiento de Ventas</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Marca cada cotización como <strong>Venta Efectuada</strong> o <strong>No Efectiva (En el Limbo)</strong> para devolver su stock automáticamente.</p>
+            <div class="flex flex-wrap gap-3 mt-2 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">Ventas Efectuadas: <strong id="outbox-kpi-sales">$0.00</strong></span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300">En el Limbo (Stock Reservado): <strong id="outbox-kpi-limbo">0</strong></span>
+            </div>
+          </div>
+          <button id="btn-clear-outbox" class="text-xs px-3 py-1.5 rounded-lg border border-white/10 hover:bg-rose-500/10 hover:text-rose-300 text-zinc-400 transition">
+            Limpiar Bandeja
+          </button>
+        </div>
+
+        <div id="outbox-empty" class="py-12 text-center border border-dashed border-zinc-800 rounded-xl">
+          <i data-lucide="inbox" class="w-9 h-9 text-zinc-600 mx-auto mb-2"></i>
+          <p class="text-sm text-zinc-300 font-medium">Tu bandeja de salida está vacía</p>
+          <p class="text-xs text-zinc-500 mt-1">Usa los botones "Enviar A", "Enviar B" o "Enviar C" en la pestaña Cotizar para preparar y despachar cotizaciones.</p>
+        </div>
+
+        <div id="outbox-table-wrap" class="hidden overflow-x-auto rounded-xl border border-white/10">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-surface-900 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+              <tr>
+                <th class="py-3 px-4">Folio / Versión</th>
+                <th class="py-3 px-4">Cliente</th>
+                <th class="py-3 px-4">Correo Destino</th>
+                <th class="py-3 px-4 text-right">Total MXN</th>
+                <th class="py-3 px-4">Estado</th>
+                <th class="py-3 px-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="outbox-tbody" class="divide-y divide-white/5"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB PUNTO DE VENTA (POS) -->
+    <section id="tab-pos" class="tab-panel hidden space-y-5">
+      <!-- Cash Register Bar -->
+      <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div id="pos-shift-icon" class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-semibold text-white">Control de Caja</h2>
+              <span id="pos-shift-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">Caja Cerrada</span>
+            </div>
+            <p id="pos-shift-info" class="text-xs text-zinc-400 mt-0.5">Abre caja para comenzar a cobrar ventas y generar tickets.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="pos-shift-metrics" class="hidden sm:flex items-center gap-4 mr-2 text-xs">
+            <div><span class="text-zinc-400">Fondo:</span> <strong id="pos-m-fondo" class="text-white font-mono">$0.00</strong></div>
+            <div><span class="text-zinc-400">Ventas Turno:</span> <strong id="pos-m-ventas" class="text-emerald-400 font-mono">$0.00</strong></div>
+          </div>
+          <button id="btn-open-caja" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-1.5 transition">
+            <i data-lucide="unlock" class="w-4 h-4"></i> Abrir Caja
+          </button>
+          <button id="btn-close-caja" class="hidden px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white flex items-center gap-1.5 transition">
+            <i data-lucide="lock" class="w-4 h-4"></i> Cerrar Caja (Corte)
+          </button>
+        </div>
+      </div>
+
+      <!-- POS Grid: Products + Ticket Checkout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Product Grid -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-semibold text-white">Productos para Venta Rápida</h3>
+              <p class="text-xs text-zinc-400">Haz clic en un producto para agregarlo al ticket.</p>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="pos-search" type="text" placeholder="Buscar SKU o producto..." class="input-dark w-full rounded-lg pl-9 pr-3 py-1.5 text-xs" />
+            </div>
+          </div>
+          <div id="pos-categories" class="flex flex-wrap gap-1.5"></div>
+          <div id="pos-products-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[470px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- POS Cart & Payment -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 class="text-base font-semibold text-white">Ticket de Venta Actual</h3>
+              <button id="btn-pos-clear" class="text-xs text-zinc-400 hover:text-rose-400 flex items-center gap-1">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Limpiar
+              </button>
+            </div>
+
+            <div id="pos-cart-empty" class="py-10 text-center border border-dashed border-zinc-800 rounded-xl">
+              <i data-lucide="receipt" class="w-8 h-8 text-zinc-600 mx-auto mb-2"></i>
+              <p class="text-xs text-zinc-400">Selecciona productos de la izquierda para armar el ticket.</p>
+            </div>
+
+            <div id="pos-cart-list" class="hidden space-y-2 max-h-[240px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="space-y-3 pt-3 border-t border-white/10 text-xs">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Cliente (Opcional)</label>
+                <select id="pos-client-select" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="Público en General">Público en General</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Método de Pago</label>
+                <select id="pos-payment-method" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Tarjeta">Tarjeta</option>
+                  <option value="Transferencia">Transferencia</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="pos-cash-row" class="grid grid-cols-2 gap-2.5 items-center">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Efectivo Recibido</label>
+                <input id="pos-cash-received" type="number" min="0" step="0.5" placeholder="0.00" class="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+              </div>
+              <div class="text-right pt-4">
+                <span class="text-zinc-400">Cambio:</span>
+                <strong id="pos-change" class="text-sm font-mono text-emerald-400 ml-1">$0.00</strong>
+              </div>
+            </div>
+
+            <div class="bg-surface-900 rounded-xl p-3 space-y-1 border border-white/5">
+              <div class="flex justify-between text-zinc-400"><span>Subtotal</span><span id="pos-sub" class="font-mono text-zinc-200">$0.00</span></div>
+              <div class="flex justify-between text-zinc-400">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="pos-toggle-iva" type="checkbox" checked class="rounded border-zinc-600 bg-surface-900 text-indigo-500" />
+                  <span>IVA (16%)</span>
+                </label>
+                <span id="pos-iva" class="font-mono text-zinc-200">$0.00</span>
+              </div>
+              <div class="flex justify-between text-base font-bold text-white pt-1.5 border-t border-white/10">
+                <span>TOTAL A COBRAR</span>
+                <span id="pos-tot" class="font-mono text-emerald-400">$0.00</span>
+              </div>
+            </div>
+
+            <button id="btn-pos-checkout" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-500/20">
+              <i data-lucide="printer" class="w-4 h-4"></i> Cobrar y Generar Ticket
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB CONTROL ADMINISTRATIVO -->
+    <section id="tab-admin" class="tab-panel hidden space-y-5">
+      <!-- Month Filter & KPIs -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-white">Control Administrativo, Ventas del Mes y Cierres</h2>
+          <p class="text-xs text-zinc-400">Estadísticas de ventas POS, cotizaciones efectuadas y cortes diarios de caja.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="text-xs text-zinc-400">Mes:</label>
+          <input id="admin-month-filter" type="month" class="input-dark rounded-lg px-3 py-1.5 text-xs" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="glass-card rounded-2xl p-4 border-l-2 border-l-emerald-500">
+          <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Ventas POS del Mes</p>
+          <p id="adm-kpi-total" class="text-2xl font-bold text-emerald-400 mt-1 font-mono">$0.00</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-2 border-l-indigo-500">
+          <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Tickets Emitidos</p>
+          <p id="adm-kpi-tickets" class="text-2xl font-bold text-white mt-1 font-mono">0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-2 border-l-amber-400">
+          <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Ticket Promedio</p>
+          <p id="adm-kpi-avg" class="text-2xl font-bold text-amber-300 mt-1 font-mono">$0.00</p>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-2 border-l-violet-500">
+          <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Cierres de Caja</p>
+          <p id="adm-kpi-closures" class="text-2xl font-bold text-violet-300 mt-1 font-mono">0</p>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-semibold text-white">Ventas Diarias del Mes (MXN)</h3>
+          <div class="relative h-72">
+            <canvas id="chart-daily-sales"></canvas>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-semibold text-white">Ventas por Método de Pago y Categoría</h3>
+          <div class="relative h-72">
+            <canvas id="chart-payment-methods"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cierres Diarios de Caja -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <h3 class="text-base font-semibold text-white">Historial de Cierres Diarios de Caja</h3>
+        <div id="closures-empty" class="py-8 text-center border border-dashed border-zinc-800 rounded-xl text-xs text-zinc-400">
+          Aún no hay cierres de caja registrados. Abre y cierra caja desde la pestaña Punto de Venta.
+        </div>
+        <div id="closures-wrap" class="hidden overflow-x-auto rounded-xl border border-white/10">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-surface-900 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+              <tr>
+                <th class="py-2.5 px-3">Apertura / Cierre</th>
+                <th class="py-2.5 px-3">Cajero</th>
+                <th class="py-2.5 px-3 text-right">Fondo Inicial</th>
+                <th class="py-2.5 px-3 text-right">Ventas Efectivo</th>
+                <th class="py-2.5 px-3 text-right">Tarjeta / Transf.</th>
+                <th class="py-2.5 px-3 text-right">Contado Físico</th>
+                <th class="py-2.5 px-3 text-right">Diferencia</th>
+              </tr>
+            </thead>
+            <tbody id="closures-tbody" class="divide-y divide-white/5"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Ventas del Mes -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <h3 class="text-base font-semibold text-white">Detalle de Ventas del Mes</h3>
+        <div id="sales-empty" class="py-8 text-center border border-dashed border-zinc-800 rounded-xl text-xs text-zinc-400">
+          No hay ventas registradas para este mes todavía.
+        </div>
+        <div id="sales-wrap" class="hidden overflow-x-auto max-h-[340px] overflow-y-auto rounded-xl border border-white/10">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-surface-900 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+              <tr>
+                <th class="py-2.5 px-3">Ticket / Fecha</th>
+                <th class="py-2.5 px-3">Cliente</th>
+                <th class="py-2.5 px-3">Cajero</th>
+                <th class="py-2.5 px-3">Pago</th>
+                <th class="py-2.5 px-3 text-right">Total MXN</th>
+                <th class="py-2.5 px-3 text-right">Ticket</th>
+              </tr>
+            </thead>
+            <tbody id="sales-tbody" class="divide-y divide-white/5"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Quick Email Dispatch Modal -->
+  <div id="email-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card bg-surface-900 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-white/15">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="modal-tier-badge" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-500/20 text-indigo-300">Cotización B</span>
+          <h3 class="text-base font-semibold text-white mt-1.5">Enviar Cotización a Bandeja de Correo</h3>
+        </div>
+        <button id="btn-close-modal" class="text-zinc-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-3 py-2 flex items-center gap-2">
+        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+        <span id="modal-pdf-downloaded">PDF descargado y registrado en tu Bandeja de Salida.</span>
+      </p>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-zinc-400 mb-1">Para (Correo del cliente)</label>
+          <input id="modal-to" type="email" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Asunto</label>
+          <input id="modal-subject" type="text" class="input-dark w-full rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Mensaje</label>
+          <textarea id="modal-body" rows="5" class="input-dark w-full rounded-lg px-3 py-2 text-xs"></textarea>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/10">
+        <button id="btn-copy-email" class="px-3 py-2 rounded-xl border border-white/10 hover:bg-white/5 text-xs text-zinc-200 flex items-center gap-1.5 transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar texto
+        </button>
+        <a id="link-mailto" href="#" class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-white/10 text-xs font-medium text-white flex items-center gap-1.5 transition">
+          <i data-lucide="mail" class="w-3.5 h-3.5"></i> Abrir App Correo
+        </a>
+        <a id="link-gmail" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white flex items-center gap-1.5 transition">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir en Gmail
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configure PDF.js worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // Default 20 SKUs grounded from Catalogo_20_SKUs_Negocio_Ropa.xlsx
+    const DEFAULT_CATALOG = [
+      { sku: 'ROP-CAM-001', name: 'Camiseta Básica Algodón Orgánico', category: 'Playeras', size: 'M', color: 'Blanco', stock: 32, price: 250 },
+      { sku: 'ROP-CAM-002', name: 'Camiseta Básica Algodón Orgánico', category: 'Playeras', size: 'L', color: 'Negro', stock: 18, price: 250 },
+      { sku: 'ROP-CAM-003', name: 'Playera Oversize Estampado Urbano', category: 'Playeras', size: 'L', color: 'Gris Carbón', stock: 26, price: 340 },
+      { sku: 'ROP-POL-004', name: 'Polo Piqué Clásica Bordada', category: 'Playeras', size: 'M', color: 'Azul Marino', stock: 27, price: 450 },
+      { sku: 'ROP-PAN-005', name: 'Jeans Slim Fit Mezclilla Stretch', category: 'Pantalones', size: '32', color: 'Azul Índigo', stock: 23, price: 750 },
+      { sku: 'ROP-PAN-006', name: 'Jeans Straight Fit Corte Recto', category: 'Pantalones', size: '34', color: 'Azul Claro', stock: 44, price: 780 },
+      { sku: 'ROP-PAN-007', name: 'Pantalón Chino Gabardina', category: 'Pantalones', size: '32', color: 'Beige Arena', stock: 18, price: 690 },
+      { sku: 'ROP-PAN-008', name: 'Jogger Deportivo Felpa Ligera', category: 'Pantalones', size: 'M', color: 'Negro', stock: 16, price: 490 },
+      { sku: 'ROP-VES-009', name: 'Vestido Midi Lino Verano', category: 'Vestidos', size: 'S', color: 'Terracota', stock: 12, price: 890 },
+      { sku: 'ROP-VES-010', name: 'Vestido Casual Cruzado Estampado', category: 'Vestidos', size: 'M', color: 'Verde Olivo', stock: 11, price: 820 },
+      { sku: 'ROP-BLU-011', name: 'Blusa Satinada Manga Larga', category: 'Blusas y Camisas', size: 'S', color: 'Marfil', stock: 16, price: 580 },
+      { sku: 'ROP-BLU-012', name: 'Camisa Casual Lino Manga Corta', category: 'Blusas y Camisas', size: 'L', color: 'Azul Cielo', stock: 37, price: 640 },
+      { sku: 'ROP-SUD-013', name: 'Sudadera Hoodie Capucha Pesada', category: 'Abrigos y Sudaderas', size: 'L', color: 'Gris Jaspe', stock: 12, price: 790 },
+      { sku: 'ROP-SUD-014', name: 'Sudadera Crewneck Minimalista', category: 'Abrigos y Sudaderas', size: 'M', color: 'Verde Bosque', stock: 26, price: 680 },
+      { sku: 'ROP-CHA-015', name: 'Chamarra Mezclilla Clásica', category: 'Abrigos y Sudaderas', size: 'M', color: 'Azul Medio', stock: 9, price: 1150 },
+      { sku: 'ROP-CHA-016', name: 'Chamarra Rompevientos Impermeable', category: 'Abrigos y Sudaderas', size: 'L', color: 'Negro', stock: 8, price: 990 },
+      { sku: 'ROP-FAL-017', name: 'Falda Plisada Midi Elegante', category: 'Faldas y Shorts', size: 'M', color: 'Vino', stock: 23, price: 620 },
+      { sku: 'ROP-SHO-018', name: 'Short Mezclilla Tiro Alto', category: 'Faldas y Shorts', size: 'S', color: 'Azul Lavado', stock: 13, price: 510 },
+      { sku: 'ROP-ACC-019', name: 'Cinturón Piel Genuina Hebilla Mate', category: 'Accesorios', size: 'Única', color: 'Café', stock: 26, price: 380 },
+      { sku: 'ROP-ACC-020', name: 'Gorra Gabardina Ajustable', category: 'Accesorios', size: 'Única', color: 'Negro', stock: 15, price: 240 }
+    ];
+
+    const DEFAULT_COMPANY = {
+      name: 'Mi Empresa Comercial S.A. de C.V.',
+      rfc: 'MEC240101ABC',
+      phone: '378 100 2030',
+      email: 'ventas@miempresa.mx',
+      web: 'www.miempresa.mx',
+      address: 'Av. Principal #100, Col. Centro, Tepatitlán de Morelos, Jalisco, C.P. 47600',
+      terms: 'Precios expresados en Pesos Mexicanos (MXN). Vigencia de 15 días naturales. Tiempo de entrega sujeto a disponibilidad de inventario. Se requiere 50% de anticipo para confirmar pedido.',
+      logoDataUrl: ''
+    };
+
+    const TIERS = {
+      A: { label: 'Cotización A', mult: 1.10, desc: '+10% sobre base', color: [217, 119, 6] },
+      B: { label: 'Cotización B', mult: 1.00, desc: 'Precio Normal', color: [16, 185, 129] },
+      C: { label: 'Cotización C', mult: 1.05, desc: '+5% sobre base', color: [99, 102, 241] }
+    };
+
+    const state = {
+      catalog: [...DEFAULT_CATALOG],
+      cart: [],
+      clients: [],
+      inventoryMovements: [],
+      categoryFilter: 'Todas',
+      searchQuery: '',
+      invFlagFilter: 'all',
+      invSearchQuery: '',
+      clientsSearchQuery: '',
+      applyIva: true,
+      company: { ...DEFAULT_COMPANY },
+      outbox: [],
+      posCart: [],
+      posSearch: '',
+      posCategory: 'Todas',
+      posApplyIva: true,
+      activeShift: null,
+      posSales: [],
+      cashClosures: [],
+      currentTicket: null
+    };
+    let chartDailyInstance = null;
+    let chartPayInstance = null;
+
+    function getStockFlag(stock) {
+      const s = Number(stock) || 0;
+      if (s <= 10) {
+        return { key: 'red', label: 'Alerta (Stock bajo)', dot: 'bg-rose-500', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30', text: 'text-rose-400' };
+      }
+      if (s <= 15) {
+        return { key: 'yellow', label: 'Precaución (Límite)', dot: 'bg-amber-400', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', text: 'text-amber-300' };
+      }
+      return { key: 'green', label: 'Stock funcional', dot: 'bg-emerald-500', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', text: 'text-emerald-400' };
+    }
+
+    // Safe localStorage helpers
+    function saveLocal(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+    function loadLocal(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) { return fallback; }
+    }
+
+    function fmtMoney(num) {
+      return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(num) || 0);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+        info: 'bg-surface-850/95 border-indigo-500/40 text-zinc-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    // Tab Navigation
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('bg-indigo-600', 'text-white');
+          b.classList.add('text-zinc-400', 'hover:text-white', 'hover:bg-white/5');
+        });
+        btn.classList.add('bg-indigo-600', 'text-white');
+        btn.classList.remove('text-zinc-400', 'hover:text-white', 'hover:bg-white/5');
+
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+      });
+    });
+
+    // Load saved state
+    function initFromStorage() {
+      const savedComp = loadLocal('cotizador_company', null);
+      if (savedComp) state.company = { ...DEFAULT_COMPANY, ...savedComp };
+
+      const savedCatalog = loadLocal('cotizador_catalog', null);
+      if (Array.isArray(savedCatalog) && savedCatalog.length > 0) {
+        state.catalog = savedCatalog;
+        document.getElementById('excel-status-text').textContent = `Catálogo guardado (${savedCatalog.length} SKUs)`;
+      }
+
+      const savedOutbox = loadLocal('cotizador_outbox', []);
+      if (Array.isArray(savedOutbox)) state.outbox = savedOutbox;
+
+      const savedClients = loadLocal('cotizador_clients', []);
+      if (Array.isArray(savedClients)) state.clients = savedClients;
+
+      const savedMovements = loadLocal('cotizador_movements', []);
+      if (Array.isArray(savedMovements)) state.inventoryMovements = savedMovements;
+
+      const savedCart = loadLocal('cotizador_cart', []);
+      if (Array.isArray(savedCart)) state.cart = savedCart;
+
+      const savedSettings = loadLocal('cotizador_settings', null);
+      if (savedSettings) {
+        if (typeof savedSettings.applyIva === 'boolean') {
+          state.applyIva = savedSettings.applyIva;
+          document.getElementById('toggle-iva').checked = state.applyIva;
+        }
+        if (savedSettings.folio) document.getElementById('quote-folio').value = savedSettings.folio;
+        if (savedSettings.validity) document.getElementById('quote-validity').value = savedSettings.validity;
+      }
+
+      const savedDraftClient = loadLocal('cotizador_draft_client', null);
+      if (savedDraftClient) fillClientInputs(savedDraftClient);
+
+      populateCompanyForm();
+      renderCategories();
+      renderCatalog();
+      renderInventory();
+      renderKardex();
+      state.posSales = loadLocal('cotizador_pos_sales', []);
+      state.cashClosures = loadLocal('cotizador_closures', []);
+      state.activeShift = loadLocal('cotizador_active_shift', null);
+      state.posCart = loadLocal('cotizador_pos_cart', []);
+
+      const now = new Date();
+      const monthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      document.getElementById('admin-month-filter').value = monthStr;
+
+      renderClients();
+      renderCart();
+      renderOutbox();
+      renderPosShift();
+      renderPosProducts();
+      renderPosCart();
+      renderAdminPanel();
+    }
+
+    // Company Form & Logo
+    function populateCompanyForm() {
+      document.getElementById('comp-name').value = state.company.name || '';
+      document.getElementById('comp-rfc').value = state.company.rfc || '';
+      document.getElementById('comp-phone').value = state.company.phone || '';
+      document.getElementById('comp-email').value = state.company.email || '';
+      document.getElementById('comp-web').value = state.company.web || '';
+      document.getElementById('comp-address').value = state.company.address || '';
+      document.getElementById('comp-terms').value = state.company.terms || '';
+
+      const preview = document.getElementById('company-logo-preview');
+      const placeholder = document.getElementById('company-logo-placeholder');
+      const removeBtn = document.getElementById('btn-remove-logo');
+      if (state.company.logoDataUrl) {
+        preview.src = state.company.logoDataUrl;
+        preview.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        preview.src = '';
+        preview.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        removeBtn.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('input-logo').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.company.logoDataUrl = ev.target.result;
+        saveLocal('cotizador_company', state.company);
+        populateCompanyForm();
+        showToast('Logotipo cargado y guardado.', 'success');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btn-remove-logo').addEventListener('click', () => {
+      state.company.logoDataUrl = '';
+      saveLocal('cotizador_company', state.company);
+      populateCompanyForm();
+      showToast('Logotipo eliminado.', 'info');
+    });
+
+    document.getElementById('btn-save-company').addEventListener('click', () => {
+      state.company.name = document.getElementById('comp-name').value.trim() || DEFAULT_COMPANY.name;
+      state.company.rfc = document.getElementById('comp-rfc').value.trim().toUpperCase();
+      state.company.phone = document.getElementById('comp-phone').value.trim();
+      state.company.email = document.getElementById('comp-email').value.trim();
+      state.company.web = document.getElementById('comp-web').value.trim();
+      state.company.address = document.getElementById('comp-address').value.trim();
+      state.company.terms = document.getElementById('comp-terms').value.trim();
+      saveLocal('cotizador_company', state.company);
+      showToast('Datos de tu empresa guardados correctamente.', 'success');
+    });
+
+    // Excel Download Template
+    document.getElementById('btn-download-template').addEventListener('click', () => {
+      const rows = [
+        ['SKU', 'Prenda / Descripción', 'Categoría', 'Talla', 'Color', 'Stock Actual', 'Precio Venta (s/IVA)'],
+        ...DEFAULT_CATALOG.map(item => [item.sku, item.name, item.category, item.size, item.color, item.stock, item.price])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Inventario_SKUs');
+      XLSX.writeFile(wb, 'Plantilla_Lista_Precios.xlsx');
+      showToast('Plantilla Excel descargada.', 'success');
+    });
+
+    // Excel Upload & Smart Header Detection
+    document.getElementById('input-excel').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = new Uint8Array(ev.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const sheet = workbook.Sheets[firstSheetName];
+          const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+          // Find header row (looking for SKU / Prenda / Producto / Precio)
+          let headerIdx = -1;
+          for (let i = 0; i < Math.min(aoa.length, 15); i++) {
+            const rowStr = aoa[i].map(c => String(c).toLowerCase()).join(' | ');
+            if ((rowStr.includes('sku') || rowStr.includes('código') || rowStr.includes('codigo')) &&
+                (rowStr.includes('precio') || rowStr.includes('prenda') || rowStr.includes('producto') || rowStr.includes('descrip'))) {
+              headerIdx = i;
+              break;
+            }
+          }
+          if (headerIdx === -1) headerIdx = 0;
+
+          const headers = aoa[headerIdx].map(h => String(h).trim().toLowerCase());
+          const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+          const idxSku = findCol(['sku', 'código', 'codigo', 'clave']);
+          const idxName = findCol(['prenda', 'descripción', 'descripcion', 'producto', 'servicio', 'concepto', 'nombre']);
+          const idxCat = findCol(['categoría', 'categoria', 'línea', 'linea', 'tipo']);
+          const idxSize = findCol(['talla', 'unidad', 'medida']);
+          const idxColor = findCol(['color', 'acabado', 'modelo']);
+          const idxStockActual = findCol(['stock actual', 'existencia', 'disponible']);
+          const idxStockInit = findCol(['stock inicial']);
+          const idxSold = findCol(['unidades vendidas', 'vendidas']);
+          const idxPriceSinIva = findCol(['precio venta (s/iva)', 'precio s/iva', 'precio unitario', 'precio base', 'precio']);
+
+          if (idxName === -1 || idxPriceSinIva === -1) {
+            showToast('No se detectaron columnas de Producto y Precio en el Excel.', 'error');
+            return;
+          }
+
+          const parsed = [];
+          for (let r = headerIdx + 1; r < aoa.length; r++) {
+            const row = aoa[r];
+            const rawName = String(row[idxName] || '').trim();
+            const rawSku = idxSku >= 0 ? String(row[idxSku] || '').trim() : `ITEM-${r}`;
+            if (!rawName || rawSku.toUpperCase().includes('TOTAL')) continue;
+
+            const rawPrice = parseFloat(String(row[idxPriceSinIva]).replace(/[^0-9.-]/g, ''));
+            if (isNaN(rawPrice) || rawPrice <= 0) continue;
+
+            let stock = 0;
+            if (idxStockActual >= 0 && row[idxStockActual] !== '' && !isNaN(Number(row[idxStockActual]))) {
+              stock = Number(row[idxStockActual]);
+            } else if (idxStockInit >= 0 && idxSold >= 0) {
+              stock = Math.max(0, (Number(row[idxStockInit]) || 0) - (Number(row[idxSold]) || 0));
+            }
+
+            parsed.push({
+              sku: rawSku || `SKU-${parsed.length + 1}`,
+              name: rawName,
+              category: idxCat >= 0 && row[idxCat] ? String(row[idxCat]).trim() : 'General',
+              size: idxSize >= 0 && row[idxSize] ? String(row[idxSize]).trim() : '-',
+              color: idxColor >= 0 && row[idxColor] ? String(row[idxColor]).trim() : '-',
+              stock: stock,
+              price: rawPrice
+            });
+          }
+
+          if (parsed.length === 0) {
+            showToast('El archivo no contenía filas válidas con precio.', 'error');
+            return;
+          }
+
+          state.catalog = parsed;
+          state.categoryFilter = 'Todas';
+          saveLocal('cotizador_catalog', state.catalog);
+          document.getElementById('excel-status-text').textContent = `Archivo: ${file.name} (${parsed.length} productos)`;
+          renderCategories();
+          renderCatalog();
+          renderInventory();
+          showToast(`Se cargaron ${parsed.length} productos desde ${file.name}`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Error al leer el archivo Excel.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // CSF PDF Parser (SAT México)
+    document.getElementById('input-csf').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const buffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+        let fullText = '';
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          const pageText = content.items.map(item => item.str).join(' ');
+          fullText += '\n' + pageText;
+        }
+
+        const clean = fullText.replace(/\s+/g, ' ').trim();
+
+        // Extract RFC
+        const rfcMatch = clean.match(/RFC:\s*([A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3})/i) || clean.match(/\b([A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3})\b/);
+        if (rfcMatch) document.getElementById('client-rfc').value = rfcMatch[1].toUpperCase();
+
+        // Extract Razón Social or Nombre Persona Física
+        const razonMatch = clean.match(/Denominación\/Razón Social:\s*(.+?)\s*(?:Régimen Capital:|Nombre Comercial:|Fecha inicio)/i);
+        const regCapMatch = clean.match(/Régimen Capital:\s*(.+?)\s*(?:Nombre Comercial:|Fecha inicio)/i);
+        if (razonMatch) {
+          let razon = razonMatch[1].trim();
+          if (regCapMatch && regCapMatch[1].trim() && !razon.includes(regCapMatch[1].trim())) {
+            razon += ' ' + regCapMatch[1].trim();
+          }
+          document.getElementById('client-name').value = razon;
+        } else {
+          const nom = clean.match(/Nombre \(s\):\s*(.+?)\s*Primer Apellido:/i);
+          const ap1 = clean.match(/Primer Apellido:\s*(.+?)\s*Segundo Apellido:/i);
+          const ap2 = clean.match(/Segundo Apellido:\s*(.+?)\s*(?:Fecha inicio|Estatus)/i);
+          if (nom || ap1) {
+            const fullName = [nom?.[1], ap1?.[1], ap2?.[1]].filter(Boolean).join(' ').trim();
+            document.getElementById('client-name').value = fullName;
+          }
+        }
+
+        // Extract Email
+        const emailMatch = clean.match(/Correo Electrónico:\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i)
+          || clean.match(/\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/);
+        if (emailMatch) document.getElementById('client-email').value = emailMatch[1].toLowerCase();
+
+        // Extract Código Postal
+        const cpMatch = clean.match(/Código Postal:\s*(\d{5})/i);
+        if (cpMatch) document.getElementById('client-cp').value = cpMatch[1];
+
+        // Extract Address components
+        const vialidad = clean.match(/Nombre de Vialidad:\s*(.+?)\s*Número Exterior:/i)?.[1] || '';
+        const numExt = clean.match(/Número Exterior:\s*(.+?)\s*(?:Número Interior:|Nombre de la Colonia:)/i)?.[1] || '';
+        const colonia = clean.match(/Nombre de la Colonia:\s*(.+?)\s*(?:Nombre de la Localidad:|Nombre del Municipio)/i)?.[1] || '';
+        const municipio = clean.match(/Nombre del Municipio o Demarcación Territorial:\s*(.+?)\s*Nombre de la Entidad Federativa:/i)?.[1] || '';
+        const estado = clean.match(/Nombre de la Entidad Federativa:\s*(.+?)\s*(?:Entre Calle:|Y Calle:|Correo|Tel\.|Actividades)/i)?.[1] || '';
+
+        const addrParts = [
+          vialidad ? `${vialidad} ${numExt}`.trim() : '',
+          colonia ? `Col. ${colonia}` : '',
+          municipio,
+          estado
+        ].filter(Boolean);
+        if (addrParts.length > 0) {
+          document.getElementById('client-address').value = addrParts.join(', ');
+        }
+
+        // Extract Régimen Fiscal
+        const regMatch = clean.match(/Regímenes:\s*Régimen\s*Fecha Inicio\s*Fecha Fin\s*(.+?)\s*\d{2}\/\d{2}\/\d{4}/i)
+          || clean.match(/(Régimen\s+(?:General de Ley Personas Morales|Simplificado de Confianza|de las Personas Físicas con Actividades Empresariales|Sueldos y Salarios|Incorporación Fiscal)[^0-9]*)/i);
+        if (regMatch) {
+          document.getElementById('client-regime').value = regMatch[1].trim();
+        }
+
+        upsertClientFromData(getClientData(), true);
+        const banner = document.getElementById('csf-parse-banner');
+        banner.classList.remove('hidden');
+        document.getElementById('csf-parse-msg').textContent = `Constancia "${file.name}" procesada y cliente guardado en tu directorio.`;
+        showToast('Constancia leída y cliente guardado automáticamente.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo extraer texto del PDF (verifica que no sea imagen escaneada).', 'error');
+      }
+    });
+
+    document.getElementById('btn-demo-client').addEventListener('click', () => {
+      document.getElementById('client-rfc').value = 'BMA190512KL8';
+      document.getElementById('client-name').value = 'Boutique Moderna de Occidente S.A. de C.V.';
+      document.getElementById('client-email').value = 'compras@boutiquemoderna.mx';
+      document.getElementById('client-regime').value = '601 - General de Ley Personas Morales';
+      document.getElementById('client-cp').value = '47600';
+      document.getElementById('client-address').value = 'Calle Morelos #45, Col. Centro, Tepatitlán de Morelos, Jalisco';
+      document.getElementById('client-cfdi').value = 'G01 - Adquisición de mercancías';
+      showToast('Datos de cliente ejemplo cargados.', 'info');
+    });
+
+    document.getElementById('btn-clear-client').addEventListener('click', () => {
+      ['client-rfc', 'client-name', 'client-email', 'client-regime', 'client-cp', 'client-address'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('csf-parse-banner').classList.add('hidden');
+    });
+
+    // Catalog Rendering & Filtering
+    function renderCategories() {
+      const cats = ['Todas', ...new Set(state.catalog.map(i => i.category))];
+      const container = document.getElementById('category-pills');
+      container.innerHTML = '';
+      cats.forEach(cat => {
+        const active = cat === state.categoryFilter;
+        const btn = document.createElement('button');
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${active ? 'bg-indigo-600 text-white' : 'bg-surface-900 text-zinc-400 hover:text-white border border-white/10'}`;
+        btn.textContent = cat;
+        btn.addEventListener('click', () => {
+          state.categoryFilter = cat;
+          renderCategories();
+          renderCatalog();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderCatalog() {
+      const q = state.searchQuery.toLowerCase();
+      const filtered = state.catalog.filter(item => {
+        const matchCat = state.categoryFilter === 'Todas' || item.category === state.categoryFilter;
+        const matchQ = !q || item.sku.toLowerCase().includes(q) || item.name.toLowerCase().includes(q) || item.color.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById('catalog-count').textContent = filtered.length;
+      const tbody = document.getElementById('catalog-tbody');
+      tbody.innerHTML = '';
+
+      filtered.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-white/[0.03] transition';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3">
+            <div class="font-medium text-zinc-100">${item.name}</div>
+            <div class="text-[10px] text-zinc-400 font-mono">${item.sku} · ${item.category}</div>
+          </td>
+          <td class="py-2.5 px-2 text-zinc-300">${item.size} / ${item.color}</td>
+          <td class="py-2.5 px-2 text-right font-mono">
+            <span class="inline-flex items-center gap-1.5 ${getStockFlag(item.stock).text}" title="${getStockFlag(item.stock).label}">
+              <span class="w-2 h-2 rounded-full ${getStockFlag(item.stock).dot}"></span>
+              ${item.stock}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold text-white">${fmtMoney(item.price)}</td>
+          <td class="py-2.5 px-3 text-center">
+            <button data-add-sku="${item.sku}" class="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white text-[11px] font-medium transition">
+              + Agregar
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('[data-add-sku]').forEach(btn => {
+        btn.addEventListener('click', () => addToCart(btn.dataset.addSku));
+      });
+    }
+
+    document.getElementById('catalog-search').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderCatalog();
+    });
+
+    document.getElementById('toggle-iva').addEventListener('change', (e) => {
+      state.applyIva = e.target.checked;
+      updateTierSummaries();
+    });
+
+    // Cart Management
+    function addToCart(sku) {
+      const product = state.catalog.find(i => i.sku === sku);
+      if (!product) return;
+      const existing = state.cart.find(c => c.sku === sku);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({ ...product, qty: 1 });
+      }
+      renderCart();
+    }
+
+    function updateQty(sku, deltaOrVal, isAbsolute = false) {
+      const idx = state.cart.findIndex(c => c.sku === sku);
+      if (idx === -1) return;
+      const newQty = isAbsolute ? parseInt(deltaOrVal, 10) : state.cart[idx].qty + deltaOrVal;
+      if (!newQty || newQty <= 0) {
+        state.cart.splice(idx, 1);
+      } else {
+        state.cart[idx].qty = newQty;
+      }
+      renderCart();
+    }
+
+    document.getElementById('btn-clear-cart').addEventListener('click', () => {
+      state.cart = [];
+      renderCart();
+    });
+
+    function renderCart() {
+      saveLocal('cotizador_cart', state.cart);
+      const totalItems = state.cart.reduce((acc, i) => acc + i.qty, 0);
+      document.getElementById('badge-cart-count').textContent = totalItems;
+
+      const emptyEl = document.getElementById('cart-empty');
+      const listEl = document.getElementById('cart-list');
+
+      if (state.cart.length === 0) {
+        emptyEl.classList.remove('hidden');
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+      } else {
+        emptyEl.classList.add('hidden');
+        listEl.classList.remove('hidden');
+        listEl.innerHTML = '';
+
+        state.cart.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'flex items-center justify-between gap-3 p-2.5 rounded-xl bg-surface-900 border border-white/10';
+          div.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-medium text-white truncate">${item.name}</p>
+              <p class="text-[10px] text-zinc-400 font-mono">${item.sku} · Base ${fmtMoney(item.price)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-dec="${item.sku}" class="w-6 h-6 rounded-md bg-surface-800 hover:bg-surface-700 text-zinc-200 text-xs font-bold">-</button>
+              <input data-qty="${item.sku}" type="number" min="1" value="${item.qty}" class="input-dark w-11 text-center rounded-md py-0.5 text-xs font-mono" />
+              <button data-inc="${item.sku}" class="w-6 h-6 rounded-md bg-surface-800 hover:bg-surface-700 text-zinc-200 text-xs font-bold">+</button>
+              <button data-rem="${item.sku}" class="ml-1 text-zinc-500 hover:text-rose-400 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+            </div>
+          `;
+          listEl.appendChild(div);
+        });
+
+        listEl.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', () => updateQty(b.dataset.dec, -1)));
+        listEl.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', () => updateQty(b.dataset.inc, 1)));
+        listEl.querySelectorAll('[data-rem]').forEach(b => b.addEventListener('click', () => updateQty(b.dataset.rem, 0, true)));
+        listEl.querySelectorAll('[data-qty]').forEach(inp => inp.addEventListener('change', () => updateQty(inp.dataset.qty, inp.value, true)));
+        if (window.lucide) lucide.createIcons();
+      }
+      updateTierSummaries();
+    }
+
+    function calcTierTotals(tierKey) {
+      const mult = TIERS[tierKey].mult;
+      const subtotal = state.cart.reduce((acc, item) => acc + (item.price * mult * item.qty), 0);
+      const iva = state.applyIva ? subtotal * 0.16 : 0;
+      const total = subtotal + iva;
+      return { subtotal, iva, total };
+    }
+
+    function updateTierSummaries() {
+      ['A', 'B', 'C'].forEach(k => {
+        const { subtotal, iva, total } = calcTierTotals(k);
+        document.getElementById(`tier-${k}-sub`).textContent = fmtMoney(subtotal);
+        document.getElementById(`tier-${k}-iva`).textContent = fmtMoney(iva);
+        document.getElementById(`tier-${k}-tot`).textContent = fmtMoney(total);
+      });
+    }
+
+    function getClientData() {
+      return {
+        rfc: document.getElementById('client-rfc').value.trim().toUpperCase() || 'XAXX010101000',
+        name: document.getElementById('client-name').value.trim() || 'Público en General',
+        email: document.getElementById('client-email').value.trim(),
+        regime: document.getElementById('client-regime').value.trim() || 'No especificado',
+        cp: document.getElementById('client-cp').value.trim() || '-',
+        address: document.getElementById('client-address').value.trim() || 'Domicilio no especificado',
+        cfdi: document.getElementById('client-cfdi').value
+      };
+    }
+
+    // PDF Generator (jsPDF + autoTable)
+    function generateQuotePDF(tierKey) {
+      if (state.cart.length === 0) {
+        showToast('Agrega al menos un producto antes de generar el PDF.', 'error');
+        return null;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+      const tier = TIERS[tierKey];
+      const client = getClientData();
+      const folioBase = document.getElementById('quote-folio').value.trim() || 'COT-2026-001';
+      const folio = `${folioBase}-${tierKey}`;
+      const validity = document.getElementById('quote-validity').value || '15';
+      const today = new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
+      const { subtotal, iva, total } = calcTierTotals(tierKey);
+
+      // Header Accent Bar
+      doc.setFillColor(17, 24, 39);
+      doc.rect(0, 0, 215.9, 34, 'F');
+
+      // Company Logo if present
+      let textStartX = 14;
+      if (state.company.logoDataUrl) {
+        try {
+          doc.addImage(state.company.logoDataUrl, 'PNG', 14, 5, 24, 24, undefined, 'FAST');
+          textStartX = 43;
+        } catch (e) {
+          console.warn('Logo image fallback:', e);
+        }
+      }
+
+      // Company Info in Header
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text(state.company.name, textStartX, 13);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(209, 213, 219);
+      doc.text(`RFC: ${state.company.rfc || '-'}  |  Tel: ${state.company.phone || '-'}  |  ${state.company.email || '-'}`, textStartX, 19);
+      doc.text(state.company.address || '', textStartX, 24.5, { maxWidth: 112 });
+
+      // Quote Badge Right
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text('COTIZACIÓN', 201.9, 13, { align: 'right' });
+      doc.setFontSize(9.5);
+      doc.setTextColor(165, 180, 252);
+      doc.text(`Folio: ${folio}`, 201.9, 19.5, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(209, 213, 219);
+      doc.text(`Fecha: ${today}`, 201.9, 25, { align: 'right' });
+      doc.text(`Vigencia: ${validity} días`, 201.9, 29.5, { align: 'right' });
+
+      // Client Box
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(226, 232, 240);
+      doc.roundedRect(14, 40, 187.9, 31, 2, 2, 'FD');
+
+      doc.setTextColor(71, 85, 105);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('DATOS FISCALES DEL CLIENTE', 18, 46);
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(10);
+      doc.text(client.name, 18, 52);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text(`RFC: ${client.rfc}   |   C.P.: ${client.cp}   |   Correo: ${client.email || 'No proporcionado'}`, 18, 57.5);
+      doc.text(`Régimen Fiscal: ${client.regime}`, 18, 62.5, { maxWidth: 110 });
+      doc.text(`Uso CFDI: ${client.cfdi}`, 197, 62.5, { align: 'right' });
+      doc.text(`Domicilio: ${client.address}`, 18, 67.5, { maxWidth: 178 });
+
+      // Items Table
+      const tableBody = state.cart.map((item, idx) => {
+        const unitPrice = item.price * tier.mult;
+        const lineTotal = unitPrice * item.qty;
+        return [
+          idx + 1,
+          item.sku,
+          `${item.name}\n(Talla: ${item.size} | Color: ${item.color})`,
+          item.qty,
+          fmtMoney(unitPrice),
+          fmtMoney(lineTotal)
+        ];
+      });
+
+      doc.autoTable({
+        startY: 77,
+        head: [['#', 'SKU', 'Descripción del Producto / Servicio', 'Cant.', 'P. Unitario', 'Importe']],
+        body: tableBody,
+        theme: 'grid',
+        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontSize: 8.5, fontStyle: 'bold' },
+        bodyStyles: { fontSize: 8.5, textColor: [30, 41, 59], cellPadding: 3 },
+        columnStyles: {
+          0: { halign: 'center', cellWidth: 10 },
+          1: { cellWidth: 28, fontStyle: 'bold' },
+          2: { cellWidth: 82 },
+          3: { halign: 'center', cellWidth: 14 },
+          4: { halign: 'right', cellWidth: 26 },
+          5: { halign: 'right', cellWidth: 27.9, fontStyle: 'bold' }
+        },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      });
+
+      // Totals Block
+      let finalY = doc.lastAutoTable.finalY + 8;
+      if (finalY > 235) {
+        doc.addPage();
+        finalY = 20;
+      }
+
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(226, 232, 240);
+      doc.roundedRect(132, finalY, 69.9, 26, 2, 2, 'FD');
+
+      doc.setFontSize(9);
+      doc.setTextColor(71, 85, 105);
+      doc.text('Subtotal:', 136, finalY + 7);
+      doc.text(fmtMoney(subtotal), 198, finalY + 7, { align: 'right' });
+
+      doc.text(state.applyIva ? 'IVA (16%):' : 'IVA (0% / Exento):', 136, finalY + 13.5);
+      doc.text(fmtMoney(iva), 198, finalY + 13.5, { align: 'right' });
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text('TOTAL MXN:', 136, finalY + 21.5);
+      doc.text(fmtMoney(total), 198, finalY + 21.5, { align: 'right' });
+
+      // Commercial Terms
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text('CONDICIONES COMERCIALES:', 14, finalY + 6);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text(state.company.terms || '', 14, finalY + 11.5, { maxWidth: 112 });
+
+      const safeRfc = client.rfc.replace(/[^A-Z0-9]/gi, '');
+      const filename = `Cotizacion_${tierKey}_${folio}_${safeRfc}.pdf`;
+      doc.save(filename);
+      return { filename, folio, total, client };
+    }
+
+    // Inventory Rendering & Controls
+    function renderInventory() {
+      const redCount = state.catalog.filter(i => i.stock <= 10).length;
+      const yellowCount = state.catalog.filter(i => i.stock > 10 && i.stock <= 15).length;
+      const greenCount = state.catalog.filter(i => i.stock > 15).length;
+      const totalUnits = state.catalog.reduce((acc, i) => acc + (Number(i.stock) || 0), 0);
+
+      document.getElementById('inv-kpi-skus').textContent = state.catalog.length;
+      document.getElementById('inv-kpi-units').textContent = totalUnits;
+      document.getElementById('inv-kpi-red').textContent = redCount;
+      document.getElementById('inv-kpi-yellow').textContent = yellowCount;
+      document.getElementById('inv-kpi-green').textContent = greenCount;
+
+      const alertBadge = document.getElementById('badge-inv-alert');
+      if (redCount > 0) {
+        alertBadge.textContent = redCount;
+        alertBadge.classList.remove('hidden');
+      } else {
+        alertBadge.classList.add('hidden');
+      }
+
+      const q = state.invSearchQuery.toLowerCase();
+      const filtered = state.catalog.filter(item => {
+        const flag = getStockFlag(item.stock).key;
+        const matchFlag = state.invFlagFilter === 'all' || flag === state.invFlagFilter;
+        const matchQ = !q || item.sku.toLowerCase().includes(q) || item.name.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+        return matchFlag && matchQ;
+      });
+
+      const tbody = document.getElementById('inv-tbody');
+      tbody.innerHTML = '';
+
+      filtered.forEach(item => {
+        const flag = getStockFlag(item.stock);
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-white/[0.03] transition';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-medium ${flag.badge}">
+              <span class="w-2 h-2 rounded-full ${flag.dot}"></span>
+              ${flag.label}
+            </span>
+          </td>
+          <td class="py-2.5 px-3">
+            <div class="font-medium text-zinc-100">${item.name}</div>
+            <div class="text-[10px] text-zinc-400 font-mono">${item.sku}</div>
+          </td>
+          <td class="py-2.5 px-3 text-zinc-300">${item.category}</td>
+          <td class="py-2.5 px-2 text-zinc-300">${item.size} / ${item.color}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-zinc-200">${fmtMoney(item.price)}</td>
+          <td class="py-2.5 px-3">
+            <div class="flex items-center justify-center gap-1.5">
+              <button data-inv-dec="${item.sku}" class="w-6 h-6 rounded bg-surface-800 hover:bg-surface-700 text-zinc-200 font-bold">-</button>
+              <input data-inv-val="${item.sku}" type="number" min="0" value="${item.stock}" class="input-dark w-14 text-center rounded py-0.5 text-xs font-mono font-semibold ${flag.text}" />
+              <button data-inv-inc="${item.sku}" class="w-6 h-6 rounded bg-surface-800 hover:bg-surface-700 text-zinc-200 font-bold">+</button>
+            </div>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono font-semibold text-white">${fmtMoney(item.stock * item.price)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('[data-inv-dec]').forEach(b => b.addEventListener('click', () => adjustStock(b.dataset.invDec, -1)));
+      tbody.querySelectorAll('[data-inv-inc]').forEach(b => b.addEventListener('click', () => adjustStock(b.dataset.invInc, 1)));
+      tbody.querySelectorAll('[data-inv-val]').forEach(inp => inp.addEventListener('change', () => adjustStock(inp.dataset.invVal, inp.value, true)));
+    }
+
+    function adjustStock(sku, deltaOrVal, isAbsolute = false) {
+      const item = state.catalog.find(i => i.sku === sku);
+      if (!item) return;
+      const next = isAbsolute ? Math.max(0, parseInt(deltaOrVal, 10) || 0) : Math.max(0, item.stock + deltaOrVal);
+      item.stock = next;
+      saveLocal('cotizador_catalog', state.catalog);
+      renderInventory();
+      renderCatalog();
+    }
+
+    document.querySelectorAll('.inv-flag-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.invFlagFilter = btn.dataset.flag;
+        document.querySelectorAll('.inv-flag-btn').forEach(b => {
+          b.classList.remove('bg-indigo-600', 'text-white');
+          if (b.dataset.flag === 'all') b.classList.add('bg-surface-900', 'text-zinc-300');
+        });
+        btn.classList.add('bg-indigo-600', 'text-white');
+        renderInventory();
+      });
+    });
+
+    document.getElementById('inv-search').addEventListener('input', (e) => {
+      state.invSearchQuery = e.target.value;
+      renderInventory();
+    });
+
+    document.getElementById('btn-export-inventory').addEventListener('click', () => {
+      const rows = [
+        ['SKU', 'Prenda / Descripción', 'Categoría', 'Talla', 'Color', 'Stock Actual', 'Bandera', 'Precio Venta (s/IVA)', 'Valor Stock (s/IVA)'],
+        ...state.catalog.map(i => [i.sku, i.name, i.category, i.size, i.color, i.stock, getStockFlag(i.stock).label, i.price, i.stock * i.price])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Inventario_Actualizado');
+      XLSX.writeFile(wb, 'Inventario_Actualizado.xlsx');
+      showToast('Inventario exportado a Excel.', 'success');
+    });
+
+    // Reserve stock & register quote in Bandeja de Salida
+    function registerQuoteAndReserveStock(res, tierLabel, mailStatus = 'Solo PDF') {
+      upsertClientFromData(res.client, true);
+      const folioBase = document.getElementById('quote-folio').value.trim() || 'COT-2026-001';
+      const itemsSnapshot = state.cart.map(c => ({ sku: c.sku, name: c.name, qty: c.qty }));
+
+      // Check if this folioBase already has an active reservation so downloading A+B+C doesn't triple-deduct
+      const alreadyReserved = state.outbox.some(o => o.folioBase === folioBase && o.stockReserved);
+      if (!alreadyReserved) {
+        itemsSnapshot.forEach(line => {
+          const prod = state.catalog.find(p => p.sku === line.sku);
+          if (prod) {
+            prod.stock = Math.max(0, prod.stock - line.qty);
+          }
+        });
+        saveLocal('cotizador_catalog', state.catalog);
+        renderInventory();
+        renderCatalog();
+      }
+
+      const outboxEntry = {
+        id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+        folioBase: folioBase,
+        folio: res.folio,
+        tier: tierLabel,
+        clientName: res.client.name,
+        clientEmail: res.client.email || 'Sin correo',
+        total: res.total,
+        filename: res.filename,
+        date: new Date().toLocaleString('es-MX'),
+        status: mailStatus,
+        saleStatus: 'limbo', // 'limbo' | 'efectuada' | 'no_efectiva'
+        stockReserved: !alreadyReserved,
+        items: itemsSnapshot
+      };
+      state.outbox.unshift(outboxEntry);
+      saveLocal('cotizador_outbox', state.outbox);
+      renderOutbox();
+      return outboxEntry;
+    }
+
+    // PDF Buttons
+    document.querySelectorAll('.btn-gen-pdf').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tier = btn.dataset.pdfTier;
+        const res = generateQuotePDF(tier);
+        if (res) {
+          registerQuoteAndReserveStock(res, tier, 'PDF Generado');
+          showToast(`PDF ${tier} (${res.filename}) descargado y stock reservado.`, 'success');
+        }
+      });
+    });
+
+    document.getElementById('btn-download-all').addEventListener('click', () => {
+      if (state.cart.length === 0) {
+        showToast('Agrega productos antes de descargar los 3 PDFs.', 'error');
+        return;
+      }
+      ['A', 'B', 'C'].forEach((t, idx) => {
+        setTimeout(() => {
+          const res = generateQuotePDF(t);
+          if (res && idx === 0) {
+            registerQuoteAndReserveStock(res, 'A / B / C', '3 PDFs Generados');
+          }
+        }, idx * 350);
+      });
+      showToast('Descargando Cotizaciones A, B y C en PDF y reservando stock...', 'success');
+    });
+
+    // Quick Send & Outbox
+    function openQuickSend(tierKey) {
+      const client = getClientData();
+      if (!client.email) {
+        showToast('Captura o extrae el correo electrónico del cliente primero.', 'error');
+        document.getElementById('client-email').focus();
+        return;
+      }
+      const res = generateQuotePDF(tierKey);
+      if (!res) return;
+
+      registerQuoteAndReserveStock(res, tierKey, 'En Bandeja de Salida');
+
+      const subject = `Cotización ${res.folio} - ${state.company.name}`;
+      const body = `Estimado(a) ${client.name},\n\nAdjunto encontrarás la cotización formal (${res.folio}) por un total de ${fmtMoney(res.total)} MXN.\n\nArchivo generado: ${res.filename}\nVigencia: ${document.getElementById('quote-validity').value || 15} días.\n\nQuedamos a tus órdenes para cualquier duda o confirmación.\n\nAtentamente,\n${state.company.name}\n${state.company.phone || ''} | ${state.company.email || ''}`;
+
+      document.getElementById('modal-tier-badge').textContent = `${TIERS[tierKey].label} (${TIERS[tierKey].desc})`;
+      document.getElementById('modal-pdf-downloaded').textContent = `PDF "${res.filename}" descargado y guardado en tu Bandeja de Salida.`;
+      document.getElementById('modal-to').value = client.email;
+      document.getElementById('modal-subject').value = subject;
+      document.getElementById('modal-body').value = body;
+
+      updateModalLinks();
+      const modal = document.getElementById('email-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function updateModalLinks() {
+      const to = encodeURIComponent(document.getElementById('modal-to').value.trim());
+      const su = encodeURIComponent(document.getElementById('modal-subject').value);
+      const body = encodeURIComponent(document.getElementById('modal-body').value);
+      document.getElementById('link-mailto').href = `mailto:${to}?subject=${su}&body=${body}`;
+      document.getElementById('link-gmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${body}`;
+    }
+
+    ['modal-to', 'modal-subject', 'modal-body'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateModalLinks);
+    });
+
+    document.querySelectorAll('.btn-quick-send').forEach(btn => {
+      btn.addEventListener('click', () => openQuickSend(btn.dataset.sendTier));
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      const modal = document.getElementById('email-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    document.getElementById('btn-copy-email').addEventListener('click', () => {
+      const txt = `Para: ${document.getElementById('modal-to').value}\nAsunto: ${document.getElementById('modal-subject').value}\n\n${document.getElementById('modal-body').value}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Correo copiado al portapapeles.', 'success'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Correo copiado al portapapeles.', 'success');
+      }
+    });
+
+    // Outbox & Sale Resolution Rendering
+    function resolveQuoteSale(id, newSaleStatus) {
+      const entry = state.outbox.find(o => o.id === id);
+      if (!entry) return;
+
+      const items = entry.items || [];
+      if (newSaleStatus === 'no_efectiva' && entry.stockReserved) {
+        let restoredUnits = 0;
+        items.forEach(line => {
+          const prod = state.catalog.find(p => p.sku === line.sku);
+          if (prod) {
+            prod.stock += line.qty;
+            restoredUnits += line.qty;
+          }
+        });
+        entry.stockReserved = false;
+        entry.saleStatus = 'no_efectiva';
+        saveLocal('cotizador_catalog', state.catalog);
+        renderInventory();
+        renderCatalog();
+        showToast(`Cotización en el limbo / no efectiva: se devolvieron ${restoredUnits} unidades al inventario.`, 'info');
+      } else if (newSaleStatus === 'efectuada') {
+        if (!entry.stockReserved && items.length > 0) {
+          items.forEach(line => {
+            const prod = state.catalog.find(p => p.sku === line.sku);
+            if (prod) prod.stock = Math.max(0, prod.stock - line.qty);
+          });
+          entry.stockReserved = true;
+          saveLocal('cotizador_catalog', state.catalog);
+          renderInventory();
+          renderCatalog();
+        }
+        entry.saleStatus = 'efectuada';
+        showToast(`¡Venta confirmada para ${entry.folio}! Stock descontado de forma definitiva.`, 'success');
+      }
+      saveLocal('cotizador_outbox', state.outbox);
+      renderOutbox();
+    }
+
+    function renderOutbox() {
+      document.getElementById('badge-outbox-count').textContent = state.outbox.length;
+      const salesTotal = state.outbox
+        .filter(o => o.saleStatus === 'efectuada')
+        .reduce((acc, o) => acc + (Number(o.total) || 0), 0);
+      const limboCount = state.outbox.filter(o => !o.saleStatus || o.saleStatus === 'limbo').length;
+
+      const kpiSalesEl = document.getElementById('outbox-kpi-sales');
+      const kpiLimboEl = document.getElementById('outbox-kpi-limbo');
+      if (kpiSalesEl) kpiSalesEl.textContent = fmtMoney(salesTotal);
+      if (kpiLimboEl) kpiLimboEl.textContent = limboCount;
+
+      const emptyEl = document.getElementById('outbox-empty');
+      const wrapEl = document.getElementById('outbox-table-wrap');
+      const tbody = document.getElementById('outbox-tbody');
+
+      if (state.outbox.length === 0) {
+        emptyEl.classList.remove('hidden');
+        wrapEl.classList.add('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      wrapEl.classList.remove('hidden');
+      tbody.innerHTML = '';
+
+      state.outbox.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-white/[0.03]';
+        const hasEmail = item.clientEmail && item.clientEmail !== 'Sin correo';
+        const mailto = hasEmail ? `mailto:${encodeURIComponent(item.clientEmail)}?subject=${encodeURIComponent('Cotización ' + item.folio)}` : '#';
+        const gmailUrl = hasEmail ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(item.clientEmail)}&su=${encodeURIComponent('Cotización ' + item.folio + ' - ' + state.company.name)}` : '#';
+
+        const saleBadge = item.saleStatus === 'efectuada'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Venta Efectuada</span>'
+          : item.saleStatus === 'no_efectiva'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-700/50 text-zinc-300 border border-white/10">No Efectiva (Stock Devuelto)</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">En el Limbo (Reservado)</span>';
+
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <span class="font-mono font-semibold text-white">${item.folio}</span>
+            <div class="text-[10px] text-zinc-400">${item.date} · ${item.status}</div>
+          </td>
+          <td class="py-3 px-4 text-zinc-200">${item.clientName}</td>
+          <td class="py-3 px-4 text-indigo-300">${item.clientEmail}</td>
+          <td class="py-3 px-4 text-right font-mono font-semibold text-white">${fmtMoney(item.total)}</td>
+          <td class="py-3 px-4">${saleBadge}</td>
+          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+            ${item.saleStatus !== 'efectuada' ? `<button data-sale-ok="${item.id}" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white text-[11px] font-medium transition">Venta Efectuada</button>` : ''}
+            ${item.saleStatus !== 'no_efectiva' ? `<button data-sale-cancel="${item.id}" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-[11px] font-medium transition">Devolver Stock</button>` : ''}
+            ${hasEmail ? `<a href="${gmailUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white text-[11px] transition">Gmail</a>` : ''}
+            ${hasEmail ? `<a href="${mailto}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 text-zinc-200 text-[11px] transition">Correo</a>` : ''}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('[data-sale-ok]').forEach(btn => {
+        btn.addEventListener('click', () => resolveQuoteSale(btn.dataset.saleOk, 'efectuada'));
+      });
+      tbody.querySelectorAll('[data-sale-cancel]').forEach(btn => {
+        btn.addEventListener('click', () => resolveQuoteSale(btn.dataset.saleCancel, 'no_efectiva'));
+      });
+    }
+
+    document.getElementById('btn-clear-outbox').addEventListener('click', () => {
+      state.outbox = [];
+      saveLocal('cotizador_outbox', state.outbox);
+      renderOutbox();
+      showToast('Bandeja de salida limpiada.', 'info');
+    });
+
+    // --- CLIENTES & PERSISTENCIA AUTOMÁTICA ---
+    function fillClientInputs(c) {
+      document.getElementById('client-rfc').value = c.rfc || '';
+      document.getElementById('client-name').value = c.name || '';
+      document.getElementById('client-email').value = c.email || '';
+      document.getElementById('client-regime').value = c.regime || '';
+      document.getElementById('client-cp').value = c.cp || '';
+      document.getElementById('client-address').value = c.address || '';
+      if (c.cfdi) document.getElementById('client-cfdi').value = c.cfdi;
+      saveLocal('cotizador_draft_client', getClientData());
+    }
+
+    function upsertClientFromData(c, silent = false) {
+      const rfc = (c.rfc || '').trim().toUpperCase();
+      const name = (c.name || '').trim();
+      if (!name || name === 'Público en General' || !rfc || rfc === 'XAXX010101000') {
+        if (!silent) showToast('Ingresa al menos RFC y Razón Social válidos para guardar al cliente.', 'error');
+        return;
+      }
+      const existingIdx = state.clients.findIndex(cl => cl.rfc === rfc);
+      const record = {
+        id: existingIdx >= 0 ? state.clients[existingIdx].id : Date.now().toString(),
+        rfc,
+        name,
+        email: (c.email || '').trim(),
+        regime: (c.regime || '').trim(),
+        cp: (c.cp || '').trim(),
+        address: (c.address || '').trim(),
+        cfdi: c.cfdi || 'G03 - Gastos en general',
+        updatedAt: new Date().toLocaleDateString('es-MX')
+      };
+      if (existingIdx >= 0) {
+        state.clients[existingIdx] = record;
+      } else {
+        state.clients.unshift(record);
+      }
+      saveLocal('cotizador_clients', state.clients);
+      renderClients();
+      if (!silent) showToast(`Cliente "${name}" guardado en tu directorio.`, 'success');
+    }
+
+    function renderClients() {
+      document.getElementById('badge-clients-count').textContent = state.clients.length;
+
+      // Update dropdown in Cotizar
+      const sel = document.getElementById('select-saved-client');
+      const currentVal = sel.value;
+      sel.innerHTML = '<option value="">-- Elegir cliente guardado --</option>';
+      state.clients.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `${c.name} (${c.rfc})`;
+        sel.appendChild(opt);
+      });
+      sel.value = currentVal;
+      const posSel = document.getElementById('pos-client-select');
+      if (posSel) {
+        const prevPos = posSel.value;
+        posSel.innerHTML = '<option value="Público en General">Público en General</option>';
+        state.clients.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.name;
+          opt.textContent = `${c.name} (${c.rfc})`;
+          posSel.appendChild(opt);
+        });
+        posSel.value = prevPos || 'Público en General';
+      }
+
+      const emptyEl = document.getElementById('clients-empty');
+      const wrapEl = document.getElementById('clients-table-wrap');
+      const tbody = document.getElementById('clients-tbody');
+
+      const q = state.clientsSearchQuery.toLowerCase();
+      const filtered = state.clients.filter(c =>
+        !q || c.rfc.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.email || '').toLowerCase().includes(q)
+      );
+
+      if (state.clients.length === 0) {
+        emptyEl.classList.remove('hidden');
+        wrapEl.classList.add('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      wrapEl.classList.remove('hidden');
+      tbody.innerHTML = '';
+
+      filtered.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-white/[0.03]';
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <div class="font-semibold text-white">${c.name}</div>
+            <div class="text-[10px] font-mono text-indigo-300">${c.rfc}</div>
+          </td>
+          <td class="py-3 px-4 text-zinc-200">${c.email || '<span class="text-zinc-500">Sin correo</span>'}</td>
+          <td class="py-3 px-4">
+            <div class="text-zinc-300">${c.regime || '-'}</div>
+            <div class="text-[10px] text-zinc-400">${c.cfdi}</div>
+          </td>
+          <td class="py-3 px-4 text-zinc-300 max-w-xs truncate" title="${c.address || ''}">C.P. ${c.cp || '-'} · ${c.address || '-'}</td>
+          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+            <button data-use-client="${c.id}" class="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white text-[11px] font-medium transition">Cotizar</button>
+            <button data-del-client="${c.id}" class="px-2 py-1 rounded-lg bg-surface-800 hover:bg-rose-600/30 text-zinc-400 hover:text-rose-300 text-[11px] transition">Eliminar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('[data-use-client]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const client = state.clients.find(c => c.id === btn.dataset.useClient);
+          if (!client) return;
+          fillClientInputs(client);
+          document.getElementById('select-saved-client').value = client.id;
+          document.querySelector('[data-tab="cotizar"]').click();
+          showToast(`Cliente "${client.name}" cargado en el cotizador.`, 'success');
+        });
+      });
+
+      tbody.querySelectorAll('[data-del-client]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.clients = state.clients.filter(c => c.id !== btn.dataset.delClient);
+          saveLocal('cotizador_clients', state.clients);
+          renderClients();
+          showToast('Cliente eliminado del directorio.', 'info');
+        });
+      });
+    }
+
+    document.getElementById('select-saved-client').addEventListener('change', (e) => {
+      const client = state.clients.find(c => c.id === e.target.value);
+      if (client) {
+        fillClientInputs(client);
+        showToast(`Cliente "${client.name}" seleccionado.`, 'info');
+      }
+    });
+
+    document.getElementById('btn-save-client-now').addEventListener('click', () => {
+      upsertClientFromData(getClientData(), false);
+    });
+
+    document.getElementById('clients-search').addEventListener('input', (e) => {
+      state.clientsSearchQuery = e.target.value;
+      renderClients();
+    });
+
+    // Client Modal
+    document.getElementById('btn-new-client-modal').addEventListener('click', () => {
+      ['mc-rfc', 'mc-cp', 'mc-name', 'mc-email', 'mc-regime', 'mc-address'].forEach(id => document.getElementById(id).value = '');
+      const m = document.getElementById('modal-client');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('btn-close-client-modal').addEventListener('click', () => {
+      const m = document.getElementById('modal-client');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+    document.getElementById('btn-submit-client-modal').addEventListener('click', () => {
+      const c = {
+        rfc: document.getElementById('mc-rfc').value.trim().toUpperCase(),
+        cp: document.getElementById('mc-cp').value.trim(),
+        name: document.getElementById('mc-name').value.trim(),
+        email: document.getElementById('mc-email').value.trim(),
+        regime: document.getElementById('mc-regime').value.trim(),
+        cfdi: document.getElementById('mc-cfdi').value,
+        address: document.getElementById('mc-address').value.trim()
+      };
+      if (!c.rfc || !c.name) {
+        showToast('RFC y Razón Social son obligatorios.', 'error');
+        return;
+      }
+      upsertClientFromData(c, false);
+      const m = document.getElementById('modal-client');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    // Auto-save draft client fields and quote settings on edit
+    ['client-rfc', 'client-name', 'client-email', 'client-regime', 'client-cp', 'client-address', 'client-cfdi'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        saveLocal('cotizador_draft_client', getClientData());
+      });
+    });
+    ['quote-folio', 'quote-validity', 'toggle-iva'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        saveLocal('cotizador_settings', {
+          folio: document.getElementById('quote-folio').value,
+          validity: document.getElementById('quote-validity').value,
+          applyIva: document.getElementById('toggle-iva').checked
+        });
+      });
+    });
+
+    // --- ENTRADAS Y SALIDAS DE INVENTARIO (KARDEX) ---
+    function populateMovementSkuSelect(selectId) {
+      const sel = document.getElementById(selectId);
+      sel.innerHTML = '';
+      state.catalog.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.sku;
+        opt.textContent = `${p.sku} — ${p.name} (Stock: ${p.stock})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderKardex() {
+      document.getElementById('kardex-count').textContent = `${state.inventoryMovements.length} movimientos`;
+      const emptyEl = document.getElementById('kardex-empty');
+      const wrapEl = document.getElementById('kardex-wrap');
+      const tbody = document.getElementById('kardex-tbody');
+
+      if (state.inventoryMovements.length === 0) {
+        emptyEl.classList.remove('hidden');
+        wrapEl.classList.add('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      wrapEl.classList.remove('hidden');
+      tbody.innerHTML = '';
+
+      state.inventoryMovements.forEach(m => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-white/[0.03]';
+        const isEntrada = m.type === 'entrada';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isEntrada ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${isEntrada ? 'ENTRADA' : 'SALIDA'}</span>
+            <div class="text-[10px] text-zinc-400 mt-0.5">${m.date}</div>
+          </td>
+          <td class="py-2.5 px-3">
+            <div class="font-medium text-zinc-100">${m.productName}</div>
+            <div class="text-[10px] font-mono text-zinc-400">${m.sku}</div>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold ${isEntrada ? 'text-emerald-400' : 'text-amber-400'}">${isEntrada ? '+' : '-'}${m.qty}</td>
+          <td class="py-2.5 px-3">
+            <div class="text-zinc-200 font-medium">${isEntrada ? m.providerName : m.employee}</div>
+            <div class="text-[10px] text-zinc-400">${isEntrada ? m.providerType : m.reason}</div>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono text-zinc-200">${isEntrada ? fmtMoney(m.amount) : '-'}</td>
+          <td class="py-2.5 px-3 text-zinc-400">${m.notes || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('btn-open-entrada').addEventListener('click', () => {
+      populateMovementSkuSelect('ent-sku');
+      const m = document.getElementById('modal-entrada');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('btn-close-entrada').addEventListener('click', () => {
+      const m = document.getElementById('modal-entrada');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+    document.getElementById('btn-submit-entrada').addEventListener('click', () => {
+      const sku = document.getElementById('ent-sku').value;
+      const providerType = document.getElementById('ent-provider-type').value;
+      const providerName = document.getElementById('ent-provider-name').value.trim();
+      const qty = parseInt(document.getElementById('ent-qty').value, 10) || 0;
+      const amount = parseFloat(document.getElementById('ent-amount').value) || 0;
+      const notes = document.getElementById('ent-notes').value.trim();
+
+      if (!providerName || qty <= 0) {
+        showToast('Ingresa el nombre del proveedor y una cantidad válida.', 'error');
+        return;
+      }
+      const prod = state.catalog.find(p => p.sku === sku);
+      if (!prod) return;
+
+      prod.stock += qty;
+      state.inventoryMovements.unshift({
+        id: Date.now().toString(),
+        type: 'entrada',
+        date: new Date().toLocaleString('es-MX'),
+        sku: prod.sku,
+        productName: prod.name,
+        qty,
+        providerType,
+        providerName,
+        amount,
+        notes
+      });
+
+      saveLocal('cotizador_catalog', state.catalog);
+      saveLocal('cotizador_movements', state.inventoryMovements);
+      renderInventory();
+      renderCatalog();
+      renderKardex();
+      const m = document.getElementById('modal-entrada');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      showToast(`Entrada registrada: +${qty} unidades a ${prod.sku}.`, 'success');
+    });
+
+    document.getElementById('btn-open-salida').addEventListener('click', () => {
+      populateMovementSkuSelect('sal-sku');
+      const m = document.getElementById('modal-salida');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('btn-close-salida').addEventListener('click', () => {
+      const m = document.getElementById('modal-salida');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+    document.getElementById('btn-submit-salida').addEventListener('click', () => {
+      const sku = document.getElementById('sal-sku').value;
+      const employee = document.getElementById('sal-employee').value.trim();
+      const qty = parseInt(document.getElementById('sal-qty').value, 10) || 0;
+      const reason = document.getElementById('sal-reason').value;
+      const notes = document.getElementById('sal-notes').value.trim();
+
+      if (!employee || qty <= 0) {
+        showToast('Ingresa el empleado responsable en bodega y una cantidad válida.', 'error');
+        return;
+      }
+      const prod = state.catalog.find(p => p.sku === sku);
+      if (!prod) return;
+      if (qty > prod.stock) {
+        showToast(`Stock insuficiente en ${prod.sku} (disponible: ${prod.stock}).`, 'error');
+        return;
+      }
+
+      prod.stock -= qty;
+      state.inventoryMovements.unshift({
+        id: Date.now().toString(),
+        type: 'salida',
+        date: new Date().toLocaleString('es-MX'),
+        sku: prod.sku,
+        productName: prod.name,
+        qty,
+        employee,
+        reason,
+        notes
+      });
+
+      saveLocal('cotizador_catalog', state.catalog);
+      saveLocal('cotizador_movements', state.inventoryMovements);
+      renderInventory();
+      renderCatalog();
+      renderKardex();
+      const m = document.getElementById('modal-salida');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      showToast(`Salida registrada por ${employee}: -${qty} unidades de ${prod.sku}.`, 'success');
+    });
+
+    // Backup Export & Import JSON
+    document.getElementById('btn-export-backup').addEventListener('click', () => {
+      const backup = {
+        company: state.company,
+        catalog: state.catalog,
+        clients: state.clients,
+        inventoryMovements: state.inventoryMovements,
+        outbox: state.outbox,
+        posSales: state.posSales,
+        cashClosures: state.cashClosures,
+        exportedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Respaldo_CotizadorPro_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo completo JSON descargado.', 'success');
+    });
+
+    document.getElementById('input-import-backup').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.company) { state.company = data.company; saveLocal('cotizador_company', state.company); }
+          if (Array.isArray(data.catalog)) { state.catalog = data.catalog; saveLocal('cotizador_catalog', state.catalog); }
+          if (Array.isArray(data.clients)) { state.clients = data.clients; saveLocal('cotizador_clients', state.clients); }
+          if (Array.isArray(data.inventoryMovements)) { state.inventoryMovements = data.inventoryMovements; saveLocal('cotizador_movements', state.inventoryMovements); }
+          if (Array.isArray(data.outbox)) { state.outbox = data.outbox; saveLocal('cotizador_outbox', state.outbox); }
+          if (Array.isArray(data.posSales)) { state.posSales = data.posSales; saveLocal('cotizador_pos_sales', state.posSales); }
+          if (Array.isArray(data.cashClosures)) { state.cashClosures = data.cashClosures; saveLocal('cotizador_closures', state.cashClosures); }
+          populateCompanyForm();
+          renderCategories();
+          renderCatalog();
+          renderInventory();
+          renderKardex();
+          renderClients();
+          renderOutbox();
+          showToast('Respaldo restaurado correctamente.', 'success');
+        } catch (err) {
+          showToast('Archivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // --- PUNTO DE VENTA (POS) & CAJA ---
+    function renderPosShift() {
+      const iconWrap = document.getElementById('pos-shift-icon');
+      const badge = document.getElementById('pos-shift-badge');
+      const info = document.getElementById('pos-shift-info');
+      const metrics = document.getElementById('pos-shift-metrics');
+      const btnOpen = document.getElementById('btn-open-caja');
+      const btnClose = document.getElementById('btn-close-caja');
+      const navDot = document.getElementById('badge-pos-status');
+
+      if (state.activeShift) {
+        const shiftSales = state.posSales
+          .filter(s => s.shiftId === state.activeShift.id)
+          .reduce((acc, s) => acc + s.total, 0);
+        iconWrap.className = 'w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        badge.textContent = 'Caja Abierta';
+        info.textContent = `Cajero: ${state.activeShift.cashier} · Apertura: ${state.activeShift.openedAtStr}`;
+        metrics.classList.remove('hidden');
+        document.getElementById('pos-m-fondo').textContent = fmtMoney(state.activeShift.initialFund);
+        document.getElementById('pos-m-ventas').textContent = fmtMoney(shiftSales);
+        btnOpen.classList.add('hidden');
+        btnClose.classList.remove('hidden');
+        navDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      } else {
+        iconWrap.className = 'w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        badge.textContent = 'Caja Cerrada';
+        info.textContent = 'Abre caja para comenzar a cobrar ventas y generar tickets.';
+        metrics.classList.add('hidden');
+        btnOpen.classList.remove('hidden');
+        btnClose.classList.add('hidden');
+        navDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+      }
+    }
+
+    document.getElementById('btn-open-caja').addEventListener('click', () => {
+      const m = document.getElementById('modal-open-caja');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('btn-close-open-caja').addEventListener('click', () => {
+      const m = document.getElementById('modal-open-caja');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+    document.getElementById('btn-confirm-open-caja').addEventListener('click', () => {
+      const cashier = document.getElementById('caja-open-cashier').value.trim();
+      const fund = parseFloat(document.getElementById('caja-open-fund').value) || 0;
+      if (!cashier) {
+        showToast('Ingresa el nombre del cajero.', 'error');
+        return;
+      }
+      const now = new Date();
+      state.activeShift = {
+        id: Date.now().toString(),
+        cashier,
+        initialFund: fund,
+        openedAtIso: now.toISOString(),
+        openedAtStr: now.toLocaleString('es-MX')
+      };
+      saveLocal('cotizador_active_shift', state.activeShift);
+      renderPosShift();
+      const m = document.getElementById('modal-open-caja');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      showToast(`Caja abierta por ${cashier} con ${fmtMoney(fund)}.`, 'success');
+    });
+
+    document.getElementById('btn-close-caja').addEventListener('click', () => {
+      if (!state.activeShift) return;
+      const shiftSales = state.posSales.filter(s => s.shiftId === state.activeShift.id);
+      const cashSales = shiftSales.filter(s => s.paymentMethod === 'Efectivo').reduce((a, s) => a + s.total, 0);
+      const otherSales = shiftSales.filter(s => s.paymentMethod !== 'Efectivo').reduce((a, s) => a + s.total, 0);
+      const expected = state.activeShift.initialFund + cashSales;
+
+      document.getElementById('corte-fondo').textContent = fmtMoney(state.activeShift.initialFund);
+      document.getElementById('corte-cash-sales').textContent = fmtMoney(cashSales);
+      document.getElementById('corte-other-sales').textContent = fmtMoney(otherSales);
+      document.getElementById('corte-expected').textContent = fmtMoney(expected);
+      document.getElementById('corte-counted').value = expected.toFixed(2);
+
+      const m = document.getElementById('modal-close-caja');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('btn-cancel-close-caja').addEventListener('click', () => {
+      const m = document.getElementById('modal-close-caja');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+    document.getElementById('btn-confirm-close-caja').addEventListener('click', () => {
+      if (!state.activeShift) return;
+      const shiftSales = state.posSales.filter(s => s.shiftId === state.activeShift.id);
+      const cashSales = shiftSales.filter(s => s.paymentMethod === 'Efectivo').reduce((a, s) => a + s.total, 0);
+      const otherSales = shiftSales.filter(s => s.paymentMethod !== 'Efectivo').reduce((a, s) => a + s.total, 0);
+      const expected = state.activeShift.initialFund + cashSales;
+      const counted = parseFloat(document.getElementById('corte-counted').value) || 0;
+
+      const closure = {
+        id: state.activeShift.id,
+        cashier: state.activeShift.cashier,
+        openedAtStr: state.activeShift.openedAtStr,
+        closedAtStr: new Date().toLocaleString('es-MX'),
+        closedAtIso: new Date().toISOString(),
+        initialFund: state.activeShift.initialFund,
+        cashSales,
+        otherSales,
+        expectedCash: expected,
+        countedCash: counted,
+        diff: counted - expected,
+        ticketsCount: shiftSales.length
+      };
+      state.cashClosures.unshift(closure);
+      state.activeShift = null;
+      saveLocal('cotizador_closures', state.cashClosures);
+      saveLocal('cotizador_active_shift', null);
+      renderPosShift();
+      renderAdminPanel();
+
+      const m = document.getElementById('modal-close-caja');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      showToast('Cierre de caja registrado correctamente.', 'success');
+    });
+
+    function renderPosProducts() {
+      const cats = ['Todas', ...new Set(state.catalog.map(i => i.category))];
+      const catWrap = document.getElementById('pos-categories');
+      catWrap.innerHTML = '';
+      cats.forEach(c => {
+        const active = c === state.posCategory;
+        const btn = document.createElement('button');
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${active ? 'bg-indigo-600 text-white' : 'bg-surface-900 text-zinc-400 hover:text-white border border-white/10'}`;
+        btn.textContent = c;
+        btn.addEventListener('click', () => {
+          state.posCategory = c;
+          renderPosProducts();
+        });
+        catWrap.appendChild(btn);
+      });
+
+      const q = state.posSearch.toLowerCase();
+      const filtered = state.catalog.filter(i => {
+        const mc = state.posCategory === 'Todas' || i.category === state.posCategory;
+        const mq = !q || i.sku.toLowerCase().includes(q) || i.name.toLowerCase().includes(q);
+        return mc && mq;
+      });
+
+      const grid = document.getElementById('pos-products-grid');
+      grid.innerHTML = '';
+      filtered.forEach(item => {
+        const flag = getStockFlag(item.stock);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'text-left p-3 rounded-xl bg-surface-900 hover:bg-surface-800 border border-white/10 hover:border-indigo-500/40 transition flex flex-col justify-between gap-2';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono text-indigo-300">${item.sku}</span>
+              <span class="inline-flex items-center gap-1 text-[10px] font-mono ${flag.text}">
+                <span class="w-1.5 h-1.5 rounded-full ${flag.dot}"></span> ${item.stock} disp.
+              </span>
+            </div>
+            <p class="text-xs font-medium text-white mt-1 line-clamp-2">${item.name}</p>
+            <p class="text-[10px] text-zinc-400">${item.size} · ${item.color}</p>
+          </div>
+          <div class="flex items-center justify-between pt-1 border-t border-white/5">
+            <span class="text-sm font-bold font-mono text-emerald-400">${fmtMoney(item.price)}</span>
+            <span class="text-[11px] text-indigo-300 font-medium">+ Agregar</span>
+          </div>
+        `;
+        card.addEventListener('click', () => addToPosCart(item.sku));
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById('pos-search').addEventListener('input', (e) => {
+      state.posSearch = e.target.value;
+      renderPosProducts();
+    });
+
+    function addToPosCart(sku) {
+      const prod = state.catalog.find(p => p.sku === sku);
+      if (!prod) return;
+      if (prod.stock <= 0) {
+        showToast(`Sin stock disponible para ${prod.sku}.`, 'error');
+        return;
+      }
+      const existing = state.posCart.find(c => c.sku === sku);
+      if (existing) {
+        if (existing.qty + 1 > prod.stock) {
+          showToast(`Stock máximo alcanzado (${prod.stock}) para ${prod.sku}.`, 'error');
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        state.posCart.push({ ...prod, qty: 1 });
+      }
+      renderPosCart();
+    }
+
+    function updatePosQty(sku, delta) {
+      const idx = state.posCart.findIndex(c => c.sku === sku);
+      if (idx === -1) return;
+      const prod = state.catalog.find(p => p.sku === sku);
+      const next = state.posCart[idx].qty + delta;
+      if (next <= 0) {
+        state.posCart.splice(idx, 1);
+      } else if (prod && next > prod.stock) {
+        showToast(`Solo hay ${prod.stock} disponibles.`, 'error');
+        return;
+      } else {
+        state.posCart[idx].qty = next;
+      }
+      renderPosCart();
+    }
+
+    function renderPosCart() {
+      saveLocal('cotizador_pos_cart', state.posCart);
+      const emptyEl = document.getElementById('pos-cart-empty');
+      const listEl = document.getElementById('pos-cart-list');
+
+      if (state.posCart.length === 0) {
+        emptyEl.classList.remove('hidden');
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+      } else {
+        emptyEl.classList.add('hidden');
+        listEl.classList.remove('hidden');
+        listEl.innerHTML = '';
+        state.posCart.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-surface-900 border border-white/10';
+          div.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-medium text-white truncate">${item.name}</p>
+              <p class="text-[10px] text-zinc-400 font-mono">${fmtMoney(item.price)} c/u</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-pos-dec="${item.sku}" class="w-6 h-6 rounded bg-surface-800 hover:bg-surface-700 text-zinc-200 font-bold">-</button>
+              <span class="w-6 text-center text-xs font-mono text-white">${item.qty}</span>
+              <button data-pos-inc="${item.sku}" class="w-6 h-6 rounded bg-surface-800 hover:bg-surface-700 text-zinc-200 font-bold">+</button>
+            </div>
+          `;
+          listEl.appendChild(div);
+        });
+        listEl.querySelectorAll('[data-pos-dec]').forEach(b => b.addEventListener('click', () => updatePosQty(b.dataset.posDec, -1)));
+        listEl.querySelectorAll('[data-pos-inc]').forEach(b => b.addEventListener('click', () => updatePosQty(b.dataset.posInc, 1)));
+      }
+      updatePosTotals();
+    }
+
+    function updatePosTotals() {
+      const sub = state.posCart.reduce((acc, i) => acc + i.price * i.qty, 0);
+      const iva = state.posApplyIva ? sub * 0.16 : 0;
+      const tot = sub + iva;
+      document.getElementById('pos-sub').textContent = fmtMoney(sub);
+      document.getElementById('pos-iva').textContent = fmtMoney(iva);
+      document.getElementById('pos-tot').textContent = fmtMoney(tot);
+
+      const rec = parseFloat(document.getElementById('pos-cash-received').value) || 0;
+      const change = Math.max(0, rec - tot);
+      document.getElementById('pos-change').textContent = fmtMoney(change);
+      return { sub, iva, tot, rec, change };
+    }
+
+    document.getElementById('pos-toggle-iva').addEventListener('change', (e) => {
+      state.posApplyIva = e.target.checked;
+      updatePosTotals();
+    });
+    document.getElementById('pos-cash-received').addEventListener('input', updatePosTotals);
+    document.getElementById('pos-payment-method').addEventListener('change', (e) => {
+      document.getElementById('pos-cash-row').style.display = e.target.value === 'Efectivo' ? 'grid' : 'none';
+    });
+    document.getElementById('btn-pos-clear').addEventListener('click', () => {
+      state.posCart = [];
+      renderPosCart();
+    });
+
+    document.getElementById('btn-pos-checkout').addEventListener('click', () => {
+      if (!state.activeShift) {
+        showToast('Debes abrir caja antes de cobrar una venta.', 'error');
+        return;
+      }
+      if (state.posCart.length === 0) {
+        showToast('Agrega al menos un producto al ticket.', 'error');
+        return;
+      }
+      const { sub, iva, tot, rec, change } = updatePosTotals();
+      const method = document.getElementById('pos-payment-method').value;
+      if (method === 'Efectivo' && rec > 0 && rec < tot) {
+        showToast('El efectivo recibido es menor al total.', 'error');
+        return;
+      }
+
+      const now = new Date();
+      const ticketFolio = `TKT-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}-${String(state.posSales.length + 1).padStart(4,'0')}`;
+      const sale = {
+        id: Date.now().toString(),
+        folio: ticketFolio,
+        shiftId: state.activeShift.id,
+        cashier: state.activeShift.cashier,
+        client: document.getElementById('pos-client-select').value || 'Público en General',
+        paymentMethod: method,
+        cashReceived: method === 'Efectivo' ? (rec || tot) : tot,
+        change: method === 'Efectivo' ? (rec ? change : 0) : 0,
+        subtotal: sub,
+        iva,
+        total: tot,
+        dateIso: now.toISOString(),
+        dateStr: now.toLocaleString('es-MX'),
+        items: state.posCart.map(c => ({ sku: c.sku, name: c.name, category: c.category, qty: c.qty, price: c.price }))
+      };
+
+      // Deduct stock and log movement
+      sale.items.forEach(line => {
+        const prod = state.catalog.find(p => p.sku === line.sku);
+        if (prod) prod.stock = Math.max(0, prod.stock - line.qty);
+        state.inventoryMovements.unshift({
+          id: Date.now().toString() + line.sku,
+          type: 'salida',
+          date: sale.dateStr,
+          sku: line.sku,
+          productName: line.name,
+          qty: line.qty,
+          employee: sale.cashier,
+          reason: 'Venta Punto de Venta',
+          notes: `Ticket ${ticketFolio}`
+        });
+      });
+
+      state.posSales.unshift(sale);
+      state.posCart = [];
+      document.getElementById('pos-cash-received').value = '';
+
+      saveLocal('cotizador_catalog', state.catalog);
+      saveLocal('cotizador_movements', state.inventoryMovements);
+      saveLocal('cotizador_pos_sales', state.posSales);
+      renderPosCart();
+      renderPosProducts();
+      renderPosShift();
+      renderInventory();
+      renderCatalog();
+      renderKardex();
+      renderAdminPanel();
+
+      openTicketModal(sale);
+      showToast(`Venta ${ticketFolio} cobrada con éxito.`, 'success');
+    });
+
+    function openTicketModal(sale) {
+      state.currentTicket = sale;
+      const area = document.getElementById('ticket-print-area');
+      const logoHtml = state.company.logoDataUrl
+        ? `<img src="${state.company.logoDataUrl}" alt="Logo" style="max-height:48px;margin:0 auto 6px auto;display:block;object-fit:contain;" />`
+        : '';
+      const itemsHtml = sale.items.map(i => `
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+          <span style="flex:1;padding-right:6px;">${i.qty}x ${i.name}</span>
+          <span>${fmtMoney(i.price * i.qty)}</span>
+        </div>
+      `).join('');
+
+      area.innerHTML = `
+        <div style="text-align:center;border-bottom:1px dashed #999;padding-bottom:8px;margin-bottom:8px;">
+          ${logoHtml}
+          <div style="font-weight:700;font-size:13px;">${state.company.name}</div>
+          <div>RFC: ${state.company.rfc || '-'}</div>
+          <div>${state.company.address || ''}</div>
+          <div>Tel: ${state.company.phone || '-'}</div>
+        </div>
+        <div style="border-bottom:1px dashed #999;padding-bottom:6px;margin-bottom:8px;">
+          <div><strong>Ticket:</strong> ${sale.folio}</div>
+          <div><strong>Fecha:</strong> ${sale.dateStr}</div>
+          <div><strong>Cajero:</strong> ${sale.cashier}</div>
+          <div><strong>Cliente:</strong> ${sale.client}</div>
+        </div>
+        <div style="border-bottom:1px dashed #999;padding-bottom:6px;margin-bottom:8px;">
+          <div style="font-weight:700;margin-bottom:4px;">CANT / PRODUCTO &nbsp;&nbsp;&nbsp;&nbsp; IMPORTE</div>
+          ${itemsHtml}
+        </div>
+        <div style="space-y:2px;">
+          <div style="display:flex;justify-content:space-between;"><span>Subtotal:</span><span>${fmtMoney(sale.subtotal)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>IVA:</span><span>${fmtMoney(sale.iva)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin-top:4px;border-top:1px solid #333;padding-top:4px;">
+            <span>TOTAL:</span><span>${fmtMoney(sale.total)}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:4px;"><span>Pago (${sale.paymentMethod}):</span><span>${fmtMoney(sale.cashReceived)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Cambio:</span><span>${fmtMoney(sale.change)}</span></div>
+        </div>
+        <div style="text-align:center;margin-top:12px;border-top:1px dashed #999;padding-top:8px;font-size:10px;">
+          ¡Gracias por su compra!<br/>${state.company.web || ''}
+        </div>
+      `;
+
+      const m = document.getElementById('modal-ticket');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    document.getElementById('btn-close-ticket').addEventListener('click', () => {
+      const m = document.getElementById('modal-ticket');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    document.getElementById('btn-ticket-print').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('btn-ticket-pdf').addEventListener('click', () => {
+      const sale = state.currentTicket;
+      if (!sale) return;
+      const { jsPDF } = window.jspdf;
+      const estHeight = 105 + sale.items.length * 8;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [80, Math.max(120, estHeight)] });
+      let y = 8;
+      if (state.company.logoDataUrl) {
+        try {
+          doc.addImage(state.company.logoDataUrl, 'PNG', 28, y, 24, 16, undefined, 'FAST');
+          y += 19;
+        } catch (e) {}
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text(state.company.name, 40, y, { align: 'center', maxWidth: 72 });
+      y += 5;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.text(`RFC: ${state.company.rfc || '-'} | Tel: ${state.company.phone || '-'}`, 40, y, { align: 'center' });
+      y += 4;
+      doc.text(state.company.address || '', 40, y, { align: 'center', maxWidth: 72 });
+      y += 7;
+
+      doc.line(4, y, 76, y);
+      y += 4;
+      doc.text(`Ticket: ${sale.folio}`, 4, y); y += 3.8;
+      doc.text(`Fecha: ${sale.dateStr}`, 4, y); y += 3.8;
+      doc.text(`Cajero: ${sale.cashier}`, 4, y); y += 3.8;
+      doc.text(`Cliente: ${sale.client}`, 4, y, { maxWidth: 72 }); y += 5;
+      doc.line(4, y, 76, y);
+      y += 4;
+
+      sale.items.forEach(item => {
+        doc.text(`${item.qty}x ${item.name.slice(0, 26)}`, 4, y);
+        doc.text(fmtMoney(item.price * item.qty), 76, y, { align: 'right' });
+        y += 4.5;
+      });
+
+      y += 1;
+      doc.line(4, y, 76, y);
+      y += 4.5;
+      doc.text('Subtotal:', 4, y); doc.text(fmtMoney(sale.subtotal), 76, y, { align: 'right' }); y += 4;
+      doc.text('IVA:', 4, y); doc.text(fmtMoney(sale.iva), 76, y, { align: 'right' }); y += 4.5;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('TOTAL:', 4, y); doc.text(fmtMoney(sale.total), 76, y, { align: 'right' }); y += 5;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.text(`Pago (${sale.paymentMethod}): ${fmtMoney(sale.cashReceived)}  |  Cambio: ${fmtMoney(sale.change)}`, 4, y);
+      y += 7;
+      doc.text('¡Gracias por su compra!', 40, y, { align: 'center' });
+
+      doc.save(`${sale.folio}.pdf`);
+      showToast(`Ticket ${sale.folio}.pdf descargado.`, 'success');
+    });
+
+    // --- CONTROL ADMINISTRATIVO Y ESTADÍSTICAS ---
+    function renderAdminPanel() {
+      const monthVal = document.getElementById('admin-month-filter').value;
+      const monthSales = state.posSales.filter(s => !monthVal || (s.dateIso && s.dateIso.startsWith(monthVal)));
+
+      const totalSales = monthSales.reduce((a, s) => a + s.total, 0);
+      const countTickets = monthSales.length;
+      const avgTicket = countTickets > 0 ? totalSales / countTickets : 0;
+
+      document.getElementById('adm-kpi-total').textContent = fmtMoney(totalSales);
+      document.getElementById('adm-kpi-tickets').textContent = countTickets;
+      document.getElementById('adm-kpi-avg').textContent = fmtMoney(avgTicket);
+      document.getElementById('adm-kpi-closures').textContent = state.cashClosures.length;
+
+      // Render Closures Table
+      const cEmpty = document.getElementById('closures-empty');
+      const cWrap = document.getElementById('closures-wrap');
+      const cTbody = document.getElementById('closures-tbody');
+      if (state.cashClosures.length === 0) {
+        cEmpty.classList.remove('hidden');
+        cWrap.classList.add('hidden');
+      } else {
+        cEmpty.classList.add('hidden');
+        cWrap.classList.remove('hidden');
+        cTbody.innerHTML = '';
+        state.cashClosures.forEach(cl => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-white/[0.03]';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3">
+              <div class="text-white font-medium">${cl.closedAtStr}</div>
+              <div class="text-[10px] text-zinc-400">Abrió: ${cl.openedAtStr}</div>
+            </td>
+            <td class="py-2.5 px-3 text-zinc-200">${cl.cashier}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-zinc-300">${fmtMoney(cl.initialFund)}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-emerald-400">${fmtMoney(cl.cashSales)}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-indigo-300">${fmtMoney(cl.otherSales)}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-white font-semibold">${fmtMoney(cl.countedCash)}</td>
+            <td class="py-2.5 px-3 text-right font-mono ${cl.diff < 0 ? 'text-rose-400' : 'text-emerald-400'}">${fmtMoney(cl.diff)}</td>
+          `;
+          cTbody.appendChild(tr);
+        });
+      }
+
+      // Render Monthly Sales Table
+      const sEmpty = document.getElementById('sales-empty');
+      const sWrap = document.getElementById('sales-wrap');
+      const sTbody = document.getElementById('sales-tbody');
+      if (monthSales.length === 0) {
+        sEmpty.classList.remove('hidden');
+        sWrap.classList.add('hidden');
+      } else {
+        sEmpty.classList.add('hidden');
+        sWrap.classList.remove('hidden');
+        sTbody.innerHTML = '';
+        monthSales.forEach(s => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-white/[0.03]';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3">
+              <span class="font-mono font-semibold text-white">${s.folio}</span>
+              <div class="text-[10px] text-zinc-400">${s.dateStr}</div>
+            </td>
+            <td class="py-2.5 px-3 text-zinc-200">${s.client}</td>
+            <td class="py-2.5 px-3 text-zinc-300">${s.cashier}</td>
+            <td class="py-2.5 px-3 text-indigo-300">${s.paymentMethod}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">${fmtMoney(s.total)}</td>
+            <td class="py-2.5 px-3 text-right">
+              <button data-reprint-id="${s.id}" class="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white text-[11px] transition">Ver Ticket</button>
+            </td>
+          `;
+          sTbody.appendChild(tr);
+        });
+        sTbody.querySelectorAll('[data-reprint-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const found = state.posSales.find(x => x.id === btn.dataset.reprintId);
+            if (found) openTicketModal(found);
+          });
+        });
+      }
+
+      // Render Charts
+      if (window.Chart) {
+        const dailyMap = {};
+        monthSales.forEach(s => {
+          const day = (s.dateIso || '').slice(8, 10) || 'Hoy';
+          dailyMap[day] = (dailyMap[day] || 0) + s.total;
+        });
+        const dayLabels = Object.keys(dailyMap).sort();
+        const dayVals = dayLabels.map(d => dailyMap[d]);
+
+        if (chartDailyInstance) chartDailyInstance.destroy();
+        chartDailyInstance = new Chart(document.getElementById('chart-daily-sales'), {
+          type: 'bar',
+          data: {
+            labels: dayLabels.length ? dayLabels.map(d => `Día ${d}`) : ['Sin ventas'],
+            datasets: [{ label: 'Ventas MXN', data: dayVals.length ? dayVals : [0], backgroundColor: '#6366f1', borderRadius: 6 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#a1a1aa' }, grid: { display: false } },
+              y: { ticks: { color: '#a1a1aa' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+            }
+          }
+        });
+
+        const payMap = { Efectivo: 0, Tarjeta: 0, Transferencia: 0 };
+        monthSales.forEach(s => {
+          payMap[s.paymentMethod] = (payMap[s.paymentMethod] || 0) + s.total;
+        });
+        if (chartPayInstance) chartPayInstance.destroy();
+        chartPayInstance = new Chart(document.getElementById('chart-payment-methods'), {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(payMap),
+            datasets: [{ data: Object.values(payMap), backgroundColor: ['#10b981', '#6366f1', '#f59e0b'], borderWidth: 0 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#d4d4d8' } } }
+          }
+        });
+      }
+    }
+
+    document.getElementById('admin-month-filter').addEventListener('change', renderAdminPanel);
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      initFromStorage();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
